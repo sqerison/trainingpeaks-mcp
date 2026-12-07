@@ -1,6 +1,6 @@
 site_name: TrainingPeaks MCP
 site_description: Connect TrainingPeaks to Claude and other MCP clients. Sign in with a username and password, run in Docker, keep an AI to feedback-only writes.
-site_url: https://sqerison.github.io/trainingpeaks-mcp/
+site_url: https://trainingpeaks-mcp.apprecode.com/
 repo_url: https://github.com/sqerison/trainingpeaks-mcp
 repo_name: sqerison/trainingpeaks-mcp
 edit_uri: edit/main/docs/
