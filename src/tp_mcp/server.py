@@ -25,7 +25,7 @@ from mcp.types import (
 )
 
 from tp_mcp import __version__, apps
-from tp_mcp.auth import get_credential, validate_auth
+from tp_mcp.auth import get_credential, login_and_store, validate_auth
 from tp_mcp.client.context import athlete_override
 from tp_mcp.tools import (
     tp_add_athletes_to_group,
@@ -265,6 +265,14 @@ TOOLS = [
                 "tags": {"type": "string", "description": "Optional comma-separated tags"},
                 "feeling": {"type": "integer", "description": WORKOUT_FEELING_DESCRIPTION},
                 "rpe": {"type": "integer", "description": WORKOUT_RPE_DESCRIPTION},
+                "equipment_shoe_id": {
+                    "type": "integer",
+                    "description": "Shoe ID from tp_get_equipment; 0 clears the shoe.",
+                },
+                "equipment_bike_id": {
+                    "type": "integer",
+                    "description": "Bike ID from tp_get_equipment; 0 clears the bike.",
+                },
                 "is_hidden": {
                     "type": "boolean",
                     "description": "Whether to hide the workout",
@@ -298,6 +306,14 @@ TOOLS = [
                 "coach_comment": {"type": "string"},
                 "feeling": {"type": "integer", "description": WORKOUT_FEELING_DESCRIPTION},
                 "rpe": {"type": "integer", "description": WORKOUT_RPE_DESCRIPTION},
+                "equipment_shoe_id": {
+                    "type": "integer",
+                    "description": "Shoe ID from tp_get_equipment; 0 clears the shoe.",
+                },
+                "equipment_bike_id": {
+                    "type": "integer",
+                    "description": "Bike ID from tp_get_equipment; 0 clears the bike.",
+                },
                 "is_hidden": {
                     "type": "boolean",
                     "description": "Whether to hide the workout"
@@ -833,6 +849,11 @@ TOOLS = [
                 "max_distance_km": {"type": "number"},
                 "wheels": {"type": "string"},
                 "crank_length_mm": {"type": "number"},
+                "date_of_purchase": {"type": "string", "description": "YYYY-MM-DD"},
+                "starting_distance_km": {
+                    "type": "number",
+                    "description": "Distance already on the item before TrainingPeaks tracked it, km.",
+                },
             },
             "required": ["equipment_id"],
         },
@@ -1494,23 +1515,33 @@ _ATHLETE_PARAM = {
     "description": "Target athlete name or ID (coach accounts only). Omit to use your own profile.",
 }
 
-# --- Safe profile (fork): the athlete side of a coached account -------------------
-# Read everything, write only feedback: RPE, feeling, comments, private notes, health
-# metrics. Everything else (delete, zones, plans, structure edits) is hidden unless
-# TP_MCP_FULL=1. Tool names are filtered in TOOLS itself, so call_tool answers
-# UNKNOWN_TOOL for anything outside the profile.
+# --- Tool profiles -------------------------------------------------------------
+# TP_MCP_PROFILE=full (default): every tool.
+# TP_MCP_PROFILE=feedback: the athlete side of a coached account. Read everything, write
+# only feedback (RPE, feeling, comments, private notes, health metrics) and re-authenticate.
+# Delete, zones, plans and structure edits are hidden. Tool names are filtered in TOOLS
+# itself, so call_tool answers UNKNOWN_TOOL for anything outside the profile.
 TOOLS.append(
     Tool(
         name="tp_log_workout_feedback",
         description=(
-            "Record how a workout felt: RPE (0-10), feeling (0-10) and an athlete comment on a completed "
-            "workout. Touches only these three fields; never changes the plan, date, structure or title."
+            "Record how a workout felt: RPE (0-10), feeling (0-10), an athlete comment and the gear used "
+            "(shoe/bike) on a completed workout. Touches only these fields; never changes the plan, date, "
+            "structure or title."
         ),
         input_schema={
             "type": "object",
             "properties": {
                 "workout_id": {"type": "string", "description": "Workout ID"},
                 "rpe": {"type": "integer", "description": WORKOUT_RPE_DESCRIPTION},
+                "equipment_shoe_id": {
+                    "type": "integer",
+                    "description": "Shoe ID from tp_get_equipment; 0 clears the shoe.",
+                },
+                "equipment_bike_id": {
+                    "type": "integer",
+                    "description": "Bike ID from tp_get_equipment; 0 clears the bike.",
+                },
                 "feeling": {"type": "integer", "description": WORKOUT_FEELING_DESCRIPTION},
                 "athlete_comment": {"type": "string", "description": "What the athlete says about the workout"},
             },
@@ -1519,11 +1550,16 @@ TOOLS.append(
     )
 )
 
-_SAFE_WRITES = {
+PROFILE_ENV_VAR = "TP_MCP_PROFILE"
+
+_FEEDBACK_WRITES = {
     "tp_log_workout_feedback",
     "tp_add_workout_comment",
     "tp_set_workout_note",
     "tp_log_metrics",
+    "tp_refresh_auth",
+    "tp_create_equipment",
+    "tp_update_equipment",
 }
 
 for _tool in TOOLS:
@@ -1688,6 +1724,8 @@ async def _h_create_workout(args):
         structured_workout=args.get("structured_workout"),
         subtype_id=args.get("subtype_id"), tags=args.get("tags"),
         feeling=args.get("feeling"), rpe=args.get("rpe"),
+        equipment_shoe_id=args.get("equipment_shoe_id"),
+        equipment_bike_id=args.get("equipment_bike_id"),
         is_hidden=args.get("is_hidden", False),
     )
 
@@ -1702,23 +1740,28 @@ async def _h_update_workout(args):
         tags=args.get("tags"), athlete_comment=args.get("athlete_comment"),
         coach_comment=args.get("coach_comment"), feeling=args.get("feeling"),
         rpe=args.get("rpe"), structure=args.get("structure"),
+        equipment_shoe_id=args.get("equipment_shoe_id"),
+        equipment_bike_id=args.get("equipment_bike_id"),
         structured_workout=args.get("structured_workout"),
         is_hidden=args.get("is_hidden"),
     )
 
 @_handler("tp_log_workout_feedback")
 async def _h_log_workout_feedback(args):
-    if args.get("rpe") is None and args.get("feeling") is None and not args.get("athlete_comment"):
+    fields = ("rpe", "feeling", "athlete_comment", "equipment_shoe_id", "equipment_bike_id")
+    if all(args.get(f) in (None, "") for f in fields):
         return {
             "isError": True,
             "error_code": "INVALID_ARGS",
-            "message": "Give at least one of rpe, feeling, athlete_comment.",
+            "message": "Give at least one of: " + ", ".join(fields) + ".",
         }
     return await tp_update_workout(
         workout_id=args["workout_id"],
         rpe=args.get("rpe"),
         feeling=args.get("feeling"),
         athlete_comment=args.get("athlete_comment"),
+        equipment_shoe_id=args.get("equipment_shoe_id"),
+        equipment_bike_id=args.get("equipment_bike_id"),
     )
 
 @_handler("tp_delete_workout")
@@ -1942,6 +1985,8 @@ async def _h_update_equipment(args):
         retired=args.get("retired"), is_default=args.get("is_default"),
         max_distance_km=args.get("max_distance_km"),
         wheels=args.get("wheels"), crank_length_mm=args.get("crank_length_mm"),
+        date_of_purchase=args.get("date_of_purchase"),
+        starting_distance_km=args.get("starting_distance_km"),
     )
 
 @_handler("tp_delete_equipment")
@@ -2078,10 +2123,10 @@ async def _h_schedule_lib(args):
     )
 
 
-if os.environ.get("TP_MCP_FULL") != "1":
+if os.environ.get(PROFILE_ENV_VAR, "full").strip().lower() == "feedback":
     TOOLS[:] = [
         _t for _t in TOOLS
-        if _t.name.startswith(_READ_ONLY_PREFIXES) or _t.name in _READ_ONLY_EXTRA or _t.name in _SAFE_WRITES
+        if _t.name.startswith(_READ_ONLY_PREFIXES) or _t.name in _READ_ONLY_EXTRA or _t.name in _FEEDBACK_WRITES
     ]
 
 _TOOLS_BY_NAME = {_tool.name: _tool for _tool in TOOLS}
@@ -2188,8 +2233,13 @@ async def _validate_auth_on_startup() -> bool:
     """Validate authentication on server startup."""
     cred = get_credential()
     if not cred.success or not cred.cookie:
-        logger.warning("No credential stored. Run 'tp-mcp auth' to authenticate.")
-        return False
+        login = await login_and_store()
+        if login.is_success:
+            cred = get_credential()
+        else:
+            logger.warning("No credential available (%s). Run 'tp-mcp auth' or set TP_USERNAME/TP_PASSWORD.",
+                           login.message)
+            return False
 
     result = await validate_auth(cred.cookie)
     if result.is_valid:

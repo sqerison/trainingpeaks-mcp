@@ -336,6 +336,8 @@ async def tp_get_workout(workout_id: str) -> dict[str, Any]:
                 # v6 fields not exposed by the parser model.
                 "rpe": raw_data.get("rpe"),
                 "feeling": raw_data.get("feeling"),
+                "equipment_shoe_id": raw_data.get("equipmentShoeId"),
+                "equipment_bike_id": raw_data.get("equipmentBikeId"),
                 "new_comment": raw_data.get("newComment"),
                 "has_private_workout_note": raw_data.get("hasPrivateWorkoutNoteForCaller"),
                 "metrics": {
@@ -394,6 +396,8 @@ async def tp_create_workout(
     tags: str | None = None,
     feeling: int | None = None,
     rpe: int | None = None,
+    equipment_shoe_id: int | None = None,
+    equipment_bike_id: int | None = None,
     is_hidden: bool | None = None,
 ) -> dict[str, Any]:
     """Create a planned workout.
@@ -412,6 +416,8 @@ async def tp_create_workout(
         tags: Optional comma-separated tags string.
         feeling: Optional TrainingPeaks feeling value (0-10).
         rpe: Optional RPE score (0-10).
+        equipment_shoe_id: Optional shoe ID from tp_get_equipment (0 clears it).
+        equipment_bike_id: Optional bike ID from tp_get_equipment (0 clears it).
         is_hidden: Optional to hide the workout to the athlete.
 
     Returns:
@@ -432,6 +438,8 @@ async def tp_create_workout(
             tags=tags,
             feeling=feeling,
             rpe=rpe,
+            equipment_shoe_id=equipment_shoe_id,
+            equipment_bike_id=equipment_bike_id,
             is_hidden=is_hidden,
         )
     except (ValidationError, ValueError) as e:
@@ -519,6 +527,10 @@ async def tp_create_workout(
             payload["feeling"] = params.feeling
         if params.rpe is not None:
             payload["rpe"] = params.rpe
+        if params.equipment_shoe_id is not None:
+            payload["equipmentShoeId"] = params.equipment_shoe_id or None
+        if params.equipment_bike_id is not None:
+            payload["equipmentBikeId"] = params.equipment_bike_id or None
 
         endpoint = f"/fitness/v6/athletes/{athlete_id}/workouts"
         response = await client.post(endpoint, json=payload)
@@ -562,6 +574,8 @@ async def tp_update_workout(
     coach_comment: str | None = None,
     feeling: int | None = None,
     rpe: int | None = None,
+    equipment_shoe_id: int | None = None,
+    equipment_bike_id: int | None = None,
     is_hidden: bool | None = None,
     structure: dict[str, Any] | str | None = None,
     structured_workout: dict[str, Any] | None = None,
@@ -592,6 +606,8 @@ async def tp_update_workout(
             coach_comment=coach_comment,
             feeling=feeling,
             rpe=rpe,
+            equipment_shoe_id=equipment_shoe_id,
+            equipment_bike_id=equipment_bike_id,
             is_hidden=is_hidden,
             structure=structure,
             structured_workout=structured_workout,
@@ -697,6 +713,10 @@ async def tp_update_workout(
             existing["feeling"] = params.feeling
         if params.rpe is not None:
             existing["rpe"] = params.rpe
+        if params.equipment_shoe_id is not None:
+            existing["equipmentShoeId"] = params.equipment_shoe_id or None
+        if params.equipment_bike_id is not None:
+            existing["equipmentBikeId"] = params.equipment_bike_id or None
         if params.is_hidden is not None:
             existing["isHidden"] = params.is_hidden
         if params.structure is not None:

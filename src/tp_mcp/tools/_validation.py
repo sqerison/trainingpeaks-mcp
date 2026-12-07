@@ -67,6 +67,8 @@ class CreateWorkoutInput(BaseModel):
     tags: str | None = Field(default=None, max_length=500)
     feeling: int | None = Field(default=None, ge=0, le=10)
     rpe: int | None = Field(default=None, ge=0, le=10)
+    equipment_shoe_id: int | None = Field(default=None, ge=0)  # 0 clears the shoe
+    equipment_bike_id: int | None = Field(default=None, ge=0)  # 0 clears the bike
     is_hidden: bool | None = None
 
     @field_validator("date", mode="before")
@@ -120,6 +122,8 @@ class UpdateWorkoutInput(BaseModel):
     coach_comment: str | None = None
     feeling: int | None = Field(default=None, ge=0, le=10)
     rpe: int | None = Field(default=None, ge=0, le=10)
+    equipment_shoe_id: int | None = Field(default=None, ge=0)  # 0 clears the shoe
+    equipment_bike_id: int | None = Field(default=None, ge=0)  # 0 clears the bike
     is_hidden: bool | None = None
     structure: Any = None
     structured_workout: Any = None

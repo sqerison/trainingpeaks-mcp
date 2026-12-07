@@ -15,6 +15,23 @@ EQUIPMENT_TYPES = {"bike": 1, "shoe": 2}
 BIKE_ONLY_FIELDS = {"wheels", "crank_length_mm"}
 
 
+def _item_type(item: dict[str, Any]) -> int | None:
+    """Equipment type of an API item: 1 = bike, 2 = shoe.
+
+    The live API names this field ``type``; older fixtures used ``equipmentType``.
+    """
+    value = item.get("type")
+    return value if value is not None else item.get("equipmentType")
+
+
+def _item_distance_m(item: dict[str, Any]) -> float:
+    """Distance on an item in metres: ``actualDistance`` (starting + tracked) or legacy ``distance``."""
+    value = item.get("actualDistance")
+    if value is None:
+        value = item.get("distance")
+    return value or 0
+
+
 class CreateEquipmentInput(BaseModel):
     """Validates input for equipment creation."""
 
@@ -59,12 +76,21 @@ class UpdateEquipmentInput(BaseModel):
     max_distance_km: float | None = Field(default=None, gt=0)
     wheels: str | None = None
     crank_length_mm: float | None = Field(default=None, gt=0, le=300)
+    date_of_purchase: str | None = None
+    starting_distance_km: float | None = Field(default=None, ge=0)
 
     @field_validator("equipment_id", mode="before")
     @classmethod
     def coerce_string(cls, v: object) -> object:
         if isinstance(v, str):
             return int(v)
+        return v
+
+    @field_validator("date_of_purchase")
+    @classmethod
+    def check_date(cls, v: str | None) -> str | None:
+        if v is not None:
+            date.fromisoformat(v)
         return v
 
 
@@ -111,7 +137,7 @@ async def tp_get_equipment(type: str = "all") -> dict[str, Any]:
         # Filter by type
         if type != "all":
             type_id = EQUIPMENT_TYPES[type]
-            items = [e for e in items if e.get("equipmentType") == type_id]
+            items = [e for e in items if _item_type(e) == type_id]
 
         # Format for output
         formatted = []
@@ -119,16 +145,21 @@ async def tp_get_equipment(type: str = "all") -> dict[str, Any]:
             item: dict[str, Any] = {
                 "id": e.get("equipmentId"),
                 "name": e.get("name"),
-                "type": "bike" if e.get("equipmentType") == 1 else "shoe",
+                "type": "bike" if _item_type(e) == 1 else "shoe",
                 "brand": e.get("brand"),
                 "model": e.get("model"),
-                "distance_km": round(e.get("distance", 0) / 1000, 1),
+                "distance_km": round(_item_distance_m(e) / 1000, 1),
                 "starting_distance_km": round(e.get("startingDistance", 0) / 1000, 1),
                 "max_distance_km": round(e.get("maxDistance", 0) / 1000, 1) if e.get("maxDistance") else None,
                 "retired": e.get("retired", False),
                 "is_default": e.get("isDefault", False),
                 "date_of_purchase": e.get("dateOfPurchase"),
+                "retired_date": e.get("retiredDate"),
+                "notes": e.get("notes") or None,
             }
+            if _item_type(e) == 1:
+                item["wheels"] = e.get("wheels") or None
+                item["crank_length_mm"] = e.get("crankLengthMillimeters", e.get("crankLength"))
             formatted.append(item)
 
         return {"equipment": formatted, "count": len(formatted)}
@@ -219,30 +250,33 @@ async def tp_create_equipment(
 
         existing = get_response.data if isinstance(get_response.data, list) else []
 
-        # Build new equipment item
+        # Build new equipment item. Field names follow the TrainingPeaks web app: the type is
+        # "type" (not "equipmentType"), and a purchase date that is not in the future is required.
         new_item: dict[str, Any] = {
             "equipmentId": None,
+            "athleteId": athlete_id,
             "name": params.name,
-            "equipmentType": EQUIPMENT_TYPES[params.type],
+            "type": EQUIPMENT_TYPES[params.type],
             "brand": params.brand or "",
             "model": params.model or "",
             "notes": params.notes or "",
+            "dateOfPurchase": params.date_of_purchase or date.today().isoformat(),
             "isDefault": params.is_default,
             "retired": False,
-            "distance": 0,
+            "retiredDate": None,
             "startingDistance": int((params.starting_distance_km or 0) * 1000),
+            "actualDistance": None,
         }
 
         if params.max_distance_km is not None:
             new_item["maxDistance"] = int(params.max_distance_km * 1000)
-        if params.date_of_purchase:
-            new_item["dateOfPurchase"] = params.date_of_purchase
         if params.wheels:
             new_item["wheels"] = params.wheels
         if params.crank_length_mm is not None:
-            new_item["crankLength"] = params.crank_length_mm
+            new_item["crankLengthMillimeters"] = params.crank_length_mm
 
         # Append and PUT full array
+        known_ids = {e.get("equipmentId") for e in existing}
         existing.append(new_item)
         put_response = await client.put(endpoint, json=existing)
 
@@ -253,9 +287,23 @@ async def tp_create_equipment(
                 "message": put_response.message,
             }
 
+        # The API answers with the saved list; the new item is the one with an id we have not seen.
+        saved = put_response.data if isinstance(put_response.data, list) else []
+        created = next((e for e in saved if e.get("equipmentId") not in known_ids), None)
+        if created is None:
+            return {
+                "isError": True,
+                "error_code": "NOT_SAVED",
+                "message": (
+                    f"TrainingPeaks accepted the request but did not save '{params.name}'. "
+                    "Equipment may need a Premium account."
+                ),
+            }
+
         return {
             "success": True,
             "message": f"Equipment '{params.name}' created.",
+            "equipment_id": created.get("equipmentId"),
         }
 
 
@@ -270,6 +318,8 @@ async def tp_update_equipment(
     max_distance_km: float | None = None,
     wheels: str | None = None,
     crank_length_mm: float | None = None,
+    date_of_purchase: str | None = None,
+    starting_distance_km: float | None = None,
 ) -> dict[str, Any]:
     """Update existing equipment.
 
@@ -284,6 +334,8 @@ async def tp_update_equipment(
         max_distance_km: Optional max distance in km.
         wheels: Optional wheel description (bike only).
         crank_length_mm: Optional crank length in mm (bike only).
+        date_of_purchase: Optional purchase date (YYYY-MM-DD).
+        starting_distance_km: Optional distance already on the item, in km.
 
     Returns:
         Dict with confirmation or error.
@@ -300,6 +352,8 @@ async def tp_update_equipment(
             max_distance_km=max_distance_km,
             wheels=wheels,
             crank_length_mm=crank_length_mm,
+            date_of_purchase=date_of_purchase,
+            starting_distance_km=starting_distance_km,
         )
     except (ValidationError, ValueError) as e:
         msg = format_validation_error(e) if isinstance(e, ValidationError) else str(e)
@@ -338,7 +392,7 @@ async def tp_update_equipment(
                 found = True
 
                 # Reject bike-only fields on shoes
-                is_shoe = item.get("equipmentType") == 2
+                is_shoe = _item_type(item) == 2
                 if is_shoe:
                     for field_name in BIKE_ONLY_FIELDS:
                         if getattr(params, field_name) is not None:
@@ -367,7 +421,11 @@ async def tp_update_equipment(
                 if params.wheels is not None:
                     item["wheels"] = params.wheels
                 if params.crank_length_mm is not None:
-                    item["crankLength"] = params.crank_length_mm
+                    item["crankLengthMillimeters"] = params.crank_length_mm
+                if params.date_of_purchase is not None:
+                    item["dateOfPurchase"] = params.date_of_purchase
+                if params.starting_distance_km is not None:
+                    item["startingDistance"] = int(params.starting_distance_km * 1000)
                 break
 
         if not found:

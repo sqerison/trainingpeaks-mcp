@@ -6,7 +6,13 @@
 
 Connect TrainingPeaks to Claude and other AI assistants via the Model Context Protocol (MCP). Query workouts, build structured intervals, manage your calendar, track fitness trends, and control your training through natural conversation.
 
-**No API approval required.** The official Training Peaks API is approval-gated, but this server uses secure cookie authentication that any user can set up in minutes. Your cookie is stored in your system keyring, never transmitted anywhere except to TrainingPeaks.
+> **This is a fork of [JamsusMaximus/trainingpeaks-mcp](https://github.com/JamsusMaximus/trainingpeaks-mcp)** (MIT). Additions in this fork:
+> - **Sign in with your username and password.** The server logs in by itself on start-up and again whenever the session cookie expires. No browser, no copying cookies. See [Sign in with a username and password](#sign-in-with-a-username-and-password).
+> - **Docker and Docker Compose.** See [Docker](#docker).
+> - **Tool profiles.** `TP_MCP_PROFILE=feedback` gives an athlete who is coached by someone else read access to everything and write access only to feedback. See [Tool profiles](#tool-profiles).
+> - **Gear on workouts.** Attach a shoe or bike to a workout (`equipment_shoe_id`, `equipment_bike_id`), and `tp_create_equipment` now actually saves. See [Gear (equipment)](#gear-equipment).
+
+**No API approval required.** The official Training Peaks API is approval-gated, but this server signs in the same way the website does, or uses a session cookie that any user can set up in minutes. Your credentials stay on your machine and are only sent to TrainingPeaks.
 
 ## What You Can Do
 
@@ -23,7 +29,7 @@ Ask your AI assistant things like:
 - "Set my FTP to 310 and update my power zones"
 - "Add a calendar note for next Monday: rest day, travel"
 
-## Tools (84)
+## Tools (85)
 
 ### Workouts
 | Tool | Description |
@@ -38,6 +44,7 @@ Ask your AI assistant things like:
 | `tp_pair_workout` | Pair a completed workout with a planned workout (merges into one) |
 | `tp_unpair_workout` | Unpair a workout (splits into separate completed and planned workouts) |
 | `tp_validate_structure` | Validate interval structure without creating a workout |
+| `tp_log_workout_feedback` | Record RPE, feeling, an athlete comment and the shoe/bike used. Touches only those fields |
 | `tp_get_workout_comments` | Get comments on a workout |
 | `tp_add_workout_comment` | Add a comment to a workout |
 | `tp_get_workout_note` | Get the private workout note for a workout |
@@ -92,9 +99,9 @@ honoured exactly. They update a **threshold** (FTP / LTHR / threshold pace).
 ### Equipment
 | Tool | Description |
 |------|-------------|
-| `tp_get_equipment` | List bikes and shoes with distances |
-| `tp_create_equipment` | Add a bike or shoe |
-| `tp_update_equipment` | Update equipment details, retire |
+| `tp_get_equipment` | List bikes and shoes with distances, notes, purchase date |
+| `tp_create_equipment` | Add a bike or shoe; returns its `equipment_id` |
+| `tp_update_equipment` | Update name, brand, model, notes, purchase date, starting distance, limits; retire |
 | `tp_delete_equipment` | Delete equipment |
 
 ### Events & Calendar
@@ -215,6 +222,37 @@ pip install -e .
 
 #### Step 2: Authenticate
 
+##### Sign in with a username and password
+
+Recommended. Works on macOS, Linux, Windows and in containers, with no browser involved.
+
+```bash
+cp .env.example .env     # Windows: copy .env.example .env
+```
+
+Edit `.env` and fill in the username (or e-mail) and password you use on [home.trainingpeaks.com/login](https://home.trainingpeaks.com/login):
+
+```dotenv
+TP_USERNAME=your-trainingpeaks-username
+TP_PASSWORD=your-trainingpeaks-password
+```
+
+`.env` is git-ignored. The server reads it from the directory it starts in, or from the file named by `TP_ENV_FILE`. Variables that are already set in the environment win over the file.
+
+Then either let the server sign in on its own (it does so on start-up, on the first request when no cookie is stored, and whenever TrainingPeaks says the cookie expired), or sign in once from the command line:
+
+```bash
+tp-mcp login          # uses TP_USERNAME / TP_PASSWORD, or asks for them (password hidden)
+tp-mcp auth-status
+```
+
+Limits:
+- **Two-factor authentication (MFA)** is not handled. If your account asks for a verification code the login reports `mfa_required`; use a cookie instead (options below).
+- **Signed up with Google/Apple/Facebook?** Your account has no password yet. Use "Forgot password" on the login page to set one.
+- The password is kept in `.env` or your environment. The server never writes it anywhere, never logs it and never returns it to the AI.
+
+##### Or use a session cookie
+
 **Option A: Auto-extract from browser (easiest)**
 
 If you're logged into TrainingPeaks in your browser:
@@ -244,7 +282,7 @@ tp-mcp serve
 
 Or in your MCP client config, add it under the server's `env` block. This is a **supported, first-class auth method**, not a testing-only override - it is the recommended path wherever the keyring and encrypted-file backends don't work: headless Linux boxes without Secret Service, containers that are rebuilt (the encrypted file's key is derived from a machine-specific salt, so it doesn't survive a rebuild), and CI.
 
-Precedence: `TP_AUTH_COOKIE` is always checked **first**, before the system keyring, then the encrypted file, so setting it overrides any stored credential.
+Precedence: a cookie obtained by the server's own username/password login comes first, then `TP_AUTH_COOKIE`, then the system keyring, then the encrypted file.
 
 > **Security note:** the cookie grants full access to your TrainingPeaks account, so treat `TP_AUTH_COOKIE` like a password. Inject it from a secrets manager or your orchestrator's secret mechanism - never hard-code it in Dockerfiles, compose files, or anything committed to git. Be aware that environment variables are readable by any process running as the same user, and via `docker inspect`. On desktop setups, the keyring/encrypted-file storage (Options A and B) remains the recommended default; `TP_AUTH_COOKIE` is for headless and container use.
 
@@ -273,13 +311,76 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
     },
     "trainingpeaks": {
       "command": "/Users/you/trainingpeaks-mcp/.venv/bin/tp-mcp",
-      "args": ["serve"]
+      "args": ["serve"],
+      "env": {
+        "TP_ENV_FILE": "/Users/you/trainingpeaks-mcp/.env"
+      }
     }
   }
 }
 ```
 
+`TP_ENV_FILE` points at your `.env` (username, password, profile), because an MCP client starts the server from an unpredictable directory. On Windows use a path such as `C:\\Users\\you\\trainingpeaks-mcp\\.env` and `.venv\\Scripts\\tp-mcp.exe` as the command.
+
 Restart Claude Desktop. You're ready to go!
+
+### Claude Code
+
+```bash
+claude mcp add trainingpeaks -e TP_ENV_FILE=/path/to/trainingpeaks-mcp/.env -- /path/to/trainingpeaks-mcp/.venv/bin/tp-mcp serve
+```
+
+### Tool profiles
+
+`TP_MCP_PROFILE` (environment or `.env`) chooses which tools the server shows:
+
+| Profile | What the AI can do |
+|---------|--------------------|
+| `full` (default) | Everything: create, update and delete workouts, events, plans, zones, gear |
+| `feedback` | Read everything. Write only: `tp_log_workout_feedback` (RPE, feeling, comment, shoe/bike), `tp_add_workout_comment`, `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`, `tp_refresh_auth` |
+
+The `feedback` profile suits an athlete whose coach writes the plan: the AI can read the plan and record how it went, but cannot delete workouts, change zones or reshape the calendar. Tools outside the profile are not listed and answer `UNKNOWN_TOOL` if called.
+
+### Docker
+
+```bash
+cp .env.example .env            # fill in TP_USERNAME and TP_PASSWORD
+docker compose build
+docker compose run --rm -T tp-mcp
+```
+
+The server speaks MCP over stdin/stdout, so it is started by your MCP client rather than left running. Point the client at the same command. Claude Desktop / Claude Code example:
+
+```json
+{
+  "mcpServers": {
+    "trainingpeaks": {
+      "command": "docker",
+      "args": ["compose", "-f", "/path/to/trainingpeaks-mcp/docker-compose.yml", "run", "--rm", "-T", "tp-mcp"]
+    }
+  }
+}
+```
+
+Without Compose: `docker run -i --rm --env-file .env tp-mcp:local` (after `docker compose build`).
+
+The container runs as an unprivileged user with a read-only filesystem, no capabilities, no ports and no persistent state. Credentials come only from the environment (`.env` via `env_file`); nothing secret is baked into the image. It signs in at start-up and again whenever the cookie expires. Compose v2.2 and older has no `-i` flag for `run`; stdin is attached by default, `-T` only disables the pseudo-terminal.
+
+### Gear (equipment)
+
+Bikes and shoes are fully manageable:
+
+| What | Tool | Fields |
+|------|------|--------|
+| List | `tp_get_equipment` | id, name, type, brand, model, distance, starting distance, max distance, retired, default, purchase date, notes; bikes also wheels and crank length |
+| Add | `tp_create_equipment` | name, type (`bike`/`shoe`), brand, model, notes, purchase date (defaults to today; TrainingPeaks needs one that is not in the future), starting distance, max distance, default; bikes: wheels, crank length. Returns `equipment_id` |
+| Edit | `tp_update_equipment` | the same fields, plus retire |
+| Remove | `tp_delete_equipment` | |
+| Use | `tp_log_workout_feedback`, `tp_update_workout`, `tp_create_workout` | `equipment_shoe_id`, `equipment_bike_id` (`0` clears). `tp_get_workout` shows both |
+
+TrainingPeaks adds the distance of every workout that has the item assigned to its distance. Equipment management may need a Premium account: on a free account TrainingPeaks accepts the request but does not store the item, and the server reports `NOT_SAVED` instead of claiming success.
+
+The upstream project reported that `tp_create_equipment` "succeeds but never appears in the list". The cause was the field name: the API expects `type`, not `equipmentType`, and a purchase date; the fork now sends what the TrainingPeaks web app sends. See [docs/API.md](docs/API.md).
 
 ---
 
@@ -432,19 +533,21 @@ This server is fully open source. You can audit every line of code before runnin
 
 The server uses a two-step authentication process:
 
-1. **Cookie to OAuth Token**: Your stored cookie is exchanged for a short-lived OAuth access token (expires in 1 hour)
-2. **Automatic Refresh**: Tokens are cached in memory and automatically refreshed before expiry
+1. **Sign-in to cookie**: with `TP_USERNAME` / `TP_PASSWORD` the server posts the login form the website uses and receives the session cookie (`Production_tpAuth`). With a cookie from a browser or `TP_AUTH_COOKIE` this step is skipped.
+2. **Cookie to OAuth token**: the cookie is exchanged for a short-lived OAuth access token (expires in 1 hour). Tokens are cached in memory and refreshed before expiry.
+
+When TrainingPeaks reports the cookie expired (typically after several weeks), the server signs in again by itself if a username and password are configured, and retries the request. Without them, use `tp_refresh_auth` in Claude or run `tp-mcp login` / `tp-mcp auth` again.
 
 This means:
-- You only need to authenticate once with `tp-mcp auth`
 - API calls use proper Bearer token auth, not cookies
-- If your session cookie expires (typically after several weeks), use `tp_refresh_auth` in Claude or run `tp-mcp auth` again
+- With a username and password configured there is nothing to renew by hand
+- Login code lives in `src/tp_mcp/auth/login.py`; it is plain `httpx`, so it behaves the same on every platform
 
 ## Development
 
 ```bash
 pip install -e ".[dev]"
-pytest tests/ -v
+pytest tests/ -v          # no network and no credentials needed; tests ignore your .env
 mypy src/
 ruff check src/
 ```
