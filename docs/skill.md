@@ -1,8 +1,8 @@
 # Claude skill
 
-`skills/trainingpeaks/SKILL.md` teaches Claude how to use this server for an athlete who is coached by
-someone else: debrief a finished workout, log RPE, feeling, pain and shoes, and brief the day or the week from
-the coach's plan. It works only with this MCP. It has no other dependencies and writes only to TrainingPeaks.
+`skills/trainingpeaks/SKILL.md` teaches Claude how to use this server: debrief finished workouts, brief the day or
+the week, plan and change the calendar, log unplanned activities, and manage zones, plans, libraries and files.
+It works only with this MCP and writes only to TrainingPeaks.
 
 The skill is in English. It tells Claude to answer in the language you write in, and its trigger phrases include
 a few Ukrainian ones ("пробіг", "закінчив", "що сьогодні по плану"). Add your own to the `description` line if you
@@ -10,14 +10,23 @@ use another language.
 
 ## What it does
 
-| Mode | Trigger | Result |
-|------|---------|--------|
-| Debrief | "I just finished my run" | Shows planned against actual, asks only for what TrainingPeaks lacks (RPE, feeling, pain with a place and a number, shoes), shows a draft, writes it once, reads it back |
-| Day brief | "What is planned today? Is it OK to do it?" | Today's plan against fitness (CTL, ATL, TSB), logged metrics and recent RPE, with a verdict: go, go with changes, skip |
-| Week brief | "How does this week look?" | Volume, hard sessions and their spacing, conflicts with what you told it, a short message you can send your coach |
+| Mode | Ask | Result |
+|------|-----|--------|
+| 1. Debrief | "I just finished my run" | Planned against actual, asks only for what TrainingPeaks lacks (RPE, feeling, pain with a place and a number, shoes), shows a draft, writes it once, reads it back |
+| 2. Today | "What is planned today? Is it OK?" | Today's plan against fitness (CTL, ATL, TSB), logged metrics and recent RPE, verdict: go, go with changes, skip |
+| 3. Week | "How does this week look?" | Volume, hard sessions and spacing, conflicts with what you told it, a message for your coach |
+| 4. Plan and change | "Plan next week", "move Thursday", "remove that session" | Reads the calendar, proposes, writes on a yes, reads back |
+| 5. Unplanned activity | "I also rode 40 km yesterday" | Checks it has not synced, then logs it with how it felt and the gear |
+| 6. Settings | "Update my zones", "set FTP to 250" | Shows current against proposed, asks twice, writes, reads back |
+| 7. Plans and library | "Apply this plan", "schedule that workout" | Shows what lands on the calendar before applying |
+| 8. Files, groups, coach | "Download the FIT file", "add an athlete to a group" | Confirms the path or the athlete first |
 
-It never edits, moves or deletes the coach's plan, and it does not overwrite RPE, feeling or comments that are
-already stored. Set per-tool approvals in your client, see [Tools and approvals](profiles.md).
+All 86 tools are available to it. The skill is the safety layer: it reads before writing, shows the exact
+change and waits for a yes, asks again before anything destructive (deletes, zones, FTP, nutrition, applying
+a plan, library and group changes, files), never touches sessions a coach wrote unless you name them, and reads
+every write back. A test keeps the skill's tool list in step with the server.
+
+Set per-tool approvals in your client as well, see [Tools and approvals](profiles.md).
 
 ## Install
 
