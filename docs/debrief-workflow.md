@@ -42,28 +42,7 @@ drafts a short message for you to send to the trainer.
 
 ## A skill for Claude
 
-The steps above are written as a Claude skill. Drop a `SKILL.md` like the outline below into
-`.claude/skills/training-debrief/` of a project, or into a claude.ai custom skill, and adapt the
-sources to whatever recovery data you have.
-
-```markdown
----
-name: training-debrief
-description: Debrief a finished workout and brief the day or week using TrainingPeaks. Asks how it went,
-  collects RPE, feeling, pain and shoes, writes them to TrainingPeaks, and checks recovery against today's plan.
----
-
-# Rules
-- The coach's plan is the source of truth. Never edit, move or delete it.
-- Ask only for what the data does not already show. Never invent RPE, feeling, pain or shoes.
-- Pain needs a number and a place.
-- Show the draft before writing. Write once per workout; comments added twice appear twice.
-- Read the workout back after writing.
-
-# Mode 1: debrief   (tp_get_workouts, tp_get_workout, tp_get_equipment, tp_log_workout_feedback)
-# Mode 2: today     (tp_get_workouts + your recovery data, verdict first)
-# Mode 3: this week (tp_get_workouts for seven days, conflicts, a message for the coach)
-```
+The steps above are packaged as a skill that installs in one command. See [Claude skill](skill.md).
 
 ## About the RPE and feeling scales
 

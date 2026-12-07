@@ -345,28 +345,27 @@ The `feedback` profile suits an athlete whose coach writes the plan: the AI can 
 
 ### Docker
 
+A multi-architecture image is published to `ghcr.io/sqerison/trainingpeaks-mcp` (tags `latest`, `X.Y.Z`). Pass the login as environment variables, no `.env` file needed:
+
+```bash
+docker run -i --rm -e TP_USERNAME -e TP_PASSWORD -e TP_MCP_PROFILE=feedback \
+  ghcr.io/sqerison/trainingpeaks-mcp:latest
+```
+
+With Compose (reads `.env`, or variables from the shell):
+
 ```bash
 cp .env.example .env            # fill in TP_USERNAME and TP_PASSWORD
-docker compose build
 docker compose run --rm -T tp-mcp
 ```
 
-The server speaks MCP over stdin/stdout, so it is started by your MCP client rather than left running. Point the client at the same command. Claude Desktop / Claude Code example:
+The server speaks MCP over stdin/stdout, so your MCP client starts it. Client examples and details: [docs/docker.md](docs/docker.md). Build locally with `docker compose build`.
 
-```json
-{
-  "mcpServers": {
-    "trainingpeaks": {
-      "command": "docker",
-      "args": ["compose", "-f", "/path/to/trainingpeaks-mcp/docker-compose.yml", "run", "--rm", "-T", "tp-mcp"]
-    }
-  }
-}
-```
+The container runs as an unprivileged user with a read-only filesystem, no capabilities, no ports and no persistent state. Credentials come only from environment variables; nothing secret is baked into the image. Compose v2.2 and older has no `-i` flag for `run`; `-T` only disables the pseudo-terminal.
 
-Without Compose: `docker run -i --rm --env-file .env tp-mcp:local` (after `docker compose build`).
+### Claude skill
 
-The container runs as an unprivileged user with a read-only filesystem, no capabilities, no ports and no persistent state. Credentials come only from the environment (`.env` via `env_file`); nothing secret is baked into the image. It signs in at start-up and again whenever the cookie expires. Compose v2.2 and older has no `-i` flag for `run`; stdin is attached by default, `-T` only disables the pseudo-terminal.
+`skills/training-debrief/` is a skill that debriefs finished workouts, logs RPE, feeling, pain and shoes, and briefs the day or week from the coach's plan. Claude Code: `/plugin marketplace add sqerison/trainingpeaks-mcp`, then `/plugin install trainingpeaks-debrief@trainingpeaks-mcp`. claude.ai: upload [`training-debrief.zip`](https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/training-debrief.zip). See [docs/skill.md](docs/skill.md).
 
 ### Gear (equipment)
 

@@ -1,0 +1,28 @@
+name: Release
+
+# Push a tag such as v0.2.0. It creates a GitHub Release with the skill zip attached, so
+#   https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/training-debrief.zip
+# always points at the newest skill. The Docker image for the same tag is built by docker.yml.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package the skill
+        run: |
+          mkdir -p dist
+          (cd skills && zip -r ../dist/training-debrief.zip training-debrief)
+          unzip -l dist/training-debrief.zip
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/training-debrief.zip \
+            --title "$GITHUB_REF_NAME" --generate-notes

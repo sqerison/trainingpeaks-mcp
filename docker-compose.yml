@@ -1,21 +1,24 @@
 # TrainingPeaks MCP over stdio.
 #
-#   cp .env.example .env        # then edit TP_USERNAME / TP_PASSWORD
-#   docker compose build
-#   docker compose run --rm -i tp-mcp          # speaks MCP on stdin/stdout
+#   Credentials: either put them in a .env file next to this file (Compose reads it for the
+#   ${...} values below), or pass them in the shell:
+#       TP_USERNAME=me TP_PASSWORD=secret docker compose run --rm -T tp-mcp
 #
-# An MCP client starts it the same way, see "Docker" in README.md. The container is started per
-# session and exits when the client disconnects; it has no ports and no persistent state.
+#   docker compose run --rm -T tp-mcp          # speaks MCP on stdin/stdout
+#
+# Pulls the published image ghcr.io/sqerison/trainingpeaks-mcp when it is available; build locally
+# with `docker compose build`. The container is started per session and exits when the client
+# disconnects; it has no ports and no persistent state.
 services:
   tp-mcp:
+    image: ${TP_MCP_IMAGE:-ghcr.io/sqerison/trainingpeaks-mcp:latest}
     build: .
-    image: tp-mcp:local
     stdin_open: true          # MCP stdio needs an open stdin
     tty: false
-    env_file:
-      - .env
     environment:
-      # Overrides .env; default keeps the full tool set.
+      TP_USERNAME: ${TP_USERNAME:-}
+      TP_PASSWORD: ${TP_PASSWORD:-}
+      TP_AUTH_COOKIE: ${TP_AUTH_COOKIE:-}
       TP_MCP_PROFILE: ${TP_MCP_PROFILE:-full}
     read_only: true
     cap_drop:

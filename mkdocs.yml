@@ -47,6 +47,7 @@ nav:
       - Tool profiles: profiles.md
       - Gear: gear.md
       - Debrief workflow: debrief-workflow.md
+      - Claude skill: skill.md
   - Running it for others:
       - Public deployment: DEPLOYMENT.md
   - Reference:
