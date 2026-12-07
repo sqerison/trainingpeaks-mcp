@@ -21,9 +21,9 @@ use another language.
 | 7. Plans and library | "Apply this plan", "schedule that workout" | Shows what lands on the calendar before applying |
 | 8. Files, groups, coach | "Download the FIT file", "add an athlete to a group" | Confirms the path or the athlete first |
 
-All 86 tools are available to it. The skill is the safety layer: it reads before writing, shows the exact
+All 86 tools are available to it. It first settles who manages the calendar: **coach-managed** (it reads the coach's plan and writes only feedback and your own activities) or **self-managed** (it plans, moves and deletes with your confirmation). It asks once if it is not stated. The skill is the safety layer: it reads before writing, shows the exact
 change and waits for a yes, asks again before anything destructive (deletes, zones, FTP, nutrition, applying
-a plan, library and group changes, files), never touches sessions a coach wrote unless you name them, and reads
+a plan, library and group changes, files), never touches a coach's sessions unless you name them, and reads
 every write back. A test keeps the skill's tool list in step with the server.
 
 Set per-tool approvals in your client as well, see [Tools and approvals](profiles.md).
