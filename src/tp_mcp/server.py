@@ -1494,6 +1494,38 @@ _ATHLETE_PARAM = {
     "description": "Target athlete name or ID (coach accounts only). Omit to use your own profile.",
 }
 
+# --- Safe profile (fork): the athlete side of a coached account -------------------
+# Read everything, write only feedback: RPE, feeling, comments, private notes, health
+# metrics. Everything else (delete, zones, plans, structure edits) is hidden unless
+# TP_MCP_FULL=1. Tool names are filtered in TOOLS itself, so call_tool answers
+# UNKNOWN_TOOL for anything outside the profile.
+TOOLS.append(
+    Tool(
+        name="tp_log_workout_feedback",
+        description=(
+            "Record how a workout felt: RPE (0-10), feeling (0-10) and an athlete comment on a completed "
+            "workout. Touches only these three fields; never changes the plan, date, structure or title."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "workout_id": {"type": "string", "description": "Workout ID"},
+                "rpe": {"type": "integer", "description": WORKOUT_RPE_DESCRIPTION},
+                "feeling": {"type": "integer", "description": WORKOUT_FEELING_DESCRIPTION},
+                "athlete_comment": {"type": "string", "description": "What the athlete says about the workout"},
+            },
+            "required": ["workout_id"],
+        },
+    )
+)
+
+_SAFE_WRITES = {
+    "tp_log_workout_feedback",
+    "tp_add_workout_comment",
+    "tp_set_workout_note",
+    "tp_log_metrics",
+}
+
 for _tool in TOOLS:
     if _tool.name not in _ATHLETE_EXEMPT_TOOLS:
         _tool.input_schema["properties"]["athlete"] = _ATHLETE_PARAM
@@ -1672,6 +1704,21 @@ async def _h_update_workout(args):
         rpe=args.get("rpe"), structure=args.get("structure"),
         structured_workout=args.get("structured_workout"),
         is_hidden=args.get("is_hidden"),
+    )
+
+@_handler("tp_log_workout_feedback")
+async def _h_log_workout_feedback(args):
+    if args.get("rpe") is None and args.get("feeling") is None and not args.get("athlete_comment"):
+        return {
+            "isError": True,
+            "error_code": "INVALID_ARGS",
+            "message": "Give at least one of rpe, feeling, athlete_comment.",
+        }
+    return await tp_update_workout(
+        workout_id=args["workout_id"],
+        rpe=args.get("rpe"),
+        feeling=args.get("feeling"),
+        athlete_comment=args.get("athlete_comment"),
     )
 
 @_handler("tp_delete_workout")
@@ -2030,6 +2077,12 @@ async def _h_schedule_lib(args):
         athletes=args.get("athletes"),
     )
 
+
+if os.environ.get("TP_MCP_FULL") != "1":
+    TOOLS[:] = [
+        _t for _t in TOOLS
+        if _t.name.startswith(_READ_ONLY_PREFIXES) or _t.name in _READ_ONLY_EXTRA or _t.name in _SAFE_WRITES
+    ]
 
 _TOOLS_BY_NAME = {_tool.name: _tool for _tool in TOOLS}
 
