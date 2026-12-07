@@ -17,7 +17,7 @@ use another language.
 | Week brief | "How does this week look?" | Volume, hard sessions and their spacing, conflicts with what you told it, a short message you can send your coach |
 
 It never edits, moves or deletes the coach's plan, and it does not overwrite RPE, feeling or comments that are
-already stored. Use it with the [`feedback` profile](profiles.md).
+already stored. Set per-tool approvals in your client, see [Tools and approvals](profiles.md).
 
 ## Install
 

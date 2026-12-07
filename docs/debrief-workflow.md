@@ -4,7 +4,7 @@ How an athlete who is coached by someone else can use this server day to day. Th
 TrainingPeaks, the watch records the session and syncs to TrainingPeaks by itself, and the AI collects
 the part only the athlete knows.
 
-Use the [`feedback` profile](profiles.md). The AI can read the plan but cannot change it.
+The skill reads the plan and writes only feedback. To make that a hard limit, set `TP_MCP_PROFILE=feedback` (see [Tools and approvals](profiles.md)).
 
 ## After a workout
 

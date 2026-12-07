@@ -10,7 +10,7 @@ This is a fork of [JamsusMaximus/trainingpeaks-mcp](https://github.com/JamsusMax
 |----------|-------------------|------|
 | Username and password login | No browser, no copied cookies. Works on macOS, Linux, Windows and in containers. The server signs in again by itself when the cookie expires. | [Sign in and connect](quickstart.md) |
 | Docker and Compose | `docker compose run --rm -T tp-mcp`, unprivileged, read-only, no ports. | [Docker](docker.md) |
-| Tool profiles | `feedback` profile: the AI reads everything but writes only RPE, feeling, comments, notes, metrics and gear. | [Tool profiles](profiles.md) |
+| Every tool, with approvals | All tools are available by default; set Claude's per-tool "needs approval" for writes. An optional `feedback` profile restricts the server itself. | [Tools and approvals](profiles.md) |
 | Gear on workouts | Attach a shoe or bike to a workout. `tp_create_equipment` now actually saves. | [Gear](gear.md) |
 
 No approval from TrainingPeaks is needed. The official API is for approved partners only. This server

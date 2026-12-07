@@ -101,21 +101,65 @@ def test_blocked_tool_answers_unknown_tool():
     assert out.stdout.strip().splitlines()[-1] == "UNKNOWN_TOOL"
 
 
-def test_planner_profile_manages_the_calendar_but_not_zones_or_plans():
-    names = set(_tool_names("planner"))
-    feedback = set(_tool_names("feedback"))
-    assert feedback < names
-    for visible in ("tp_create_workout", "tp_update_workout", "tp_delete_workout", "tp_copy_workout",
-                    "tp_create_event", "tp_delete_event", "tp_create_note", "tp_delete_note",
-                    "tp_create_strength_workout", "tp_delete_equipment"):
-        assert visible in names
-    for hidden in ("tp_update_hr_zones", "tp_update_ftp", "tp_update_speed_zones", "tp_create_zones",
-                   "tp_apply_training_plan", "tp_delete_library", "tp_create_library",
-                   "tp_delete_group", "tp_upload_workout_file", "tp_delete_workout_file",
-                   "tp_download_workout_file", "tp_update_nutrition"):
-        assert hidden not in names
-
-
 def test_unknown_profile_fails_closed_to_feedback():
     assert _tool_names("feedbak") == _tool_names("feedback")
     assert "tp_delete_workout" not in _tool_names("feedbak")
+
+
+def test_planner_is_no_longer_a_profile():
+    assert _tool_names("planner") == _tool_names("feedback")
+
+
+class TestActiveProfile:
+    def test_unset_means_full(self, monkeypatch):
+        from tp_mcp.server import _active_profile
+
+        monkeypatch.delenv("TP_MCP_PROFILE", raising=False)
+        assert _active_profile() == "full"
+
+    def test_blank_means_full(self, monkeypatch):
+        from tp_mcp.server import _active_profile
+
+        monkeypatch.setenv("TP_MCP_PROFILE", "  ")
+        assert _active_profile() == "full"
+
+    def test_feedback_is_case_and_space_insensitive(self, monkeypatch):
+        from tp_mcp.server import _active_profile
+
+        monkeypatch.setenv("TP_MCP_PROFILE", " Feedback ")
+        assert _active_profile() == "feedback"
+
+    def test_unknown_value_falls_back_to_feedback(self, monkeypatch):
+        from tp_mcp.server import _active_profile
+
+        monkeypatch.setenv("TP_MCP_PROFILE", "planner")
+        assert _active_profile() == "feedback"
+
+
+class TestVisibleTools:
+    def _tools(self):
+        from tp_mcp.server import TOOLS
+
+        return TOOLS
+
+    def test_full_keeps_every_tool(self):
+        from tp_mcp.server import _visible_tools
+
+        tools = self._tools()
+        assert [t.name for t in _visible_tools(tools, "full")] == [t.name for t in tools]
+
+    def test_feedback_is_a_strict_subset_without_destructive_or_file_writing_tools(self):
+        from tp_mcp.server import _visible_tools
+
+        tools = self._tools()
+        names = {t.name for t in _visible_tools(tools, "feedback")}
+        assert names < {t.name for t in tools}
+        assert not names & {"tp_delete_workout", "tp_update_hr_zones", "tp_download_workout_file"}
+        assert "tp_log_workout_feedback" in names
+
+    def test_input_list_is_not_mutated(self):
+        from tp_mcp.server import _visible_tools
+
+        tools = list(self._tools())
+        _visible_tools(tools, "feedback")
+        assert len(tools) == len(self._tools())

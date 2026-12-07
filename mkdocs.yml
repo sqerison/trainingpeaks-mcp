@@ -44,7 +44,7 @@ nav:
       - Sign in and connect: quickstart.md
       - Docker: docker.md
   - Using it:
-      - Tool profiles: profiles.md
+      - Tools and approvals: profiles.md
       - Gear: gear.md
       - Debrief workflow: debrief-workflow.md
       - Claude skill: skill.md

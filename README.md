@@ -9,7 +9,7 @@ Connect TrainingPeaks to Claude and other AI assistants via the Model Context Pr
 > **This is a fork of [JamsusMaximus/trainingpeaks-mcp](https://github.com/JamsusMaximus/trainingpeaks-mcp)** (MIT). Additions in this fork:
 > - **Sign in with your username and password.** The server logs in by itself on start-up and again whenever the session cookie expires. No browser, no copying cookies. See [Sign in with a username and password](#sign-in-with-a-username-and-password).
 > - **Docker and Docker Compose.** See [Docker](#docker).
-> - **Tool profiles.** `TP_MCP_PROFILE=feedback` gives an athlete who is coached by someone else read access to everything and write access only to feedback. See [Tool profiles](#tool-profiles).
+> - **Optional restricted profile.** All tools are on by default; `TP_MCP_PROFILE=feedback` limits writes to feedback for shared or public deployments. See [Tool profiles](#tool-profiles).
 > - **Gear on workouts.** Attach a shoe or bike to a workout (`equipment_shoe_id`, `equipment_bike_id`), and `tp_create_equipment` now actually saves. See [Gear (equipment)](#gear-equipment).
 
 **Documentation:** <https://trainingpeaks-mcp.apprecode.com/> (sources in [`docs/`](docs/), built with MkDocs on every push to `main`).
@@ -338,8 +338,7 @@ claude mcp add trainingpeaks -e TP_ENV_FILE=/path/to/trainingpeaks-mcp/.env -- /
 
 | Profile | What the AI can do |
 |---------|--------------------|
-| `full` (default) | Everything: create, update and delete workouts, events, plans, zones, gear |
-| `planner` | `feedback` plus create, change, move and delete workouts, strength workouts, events, notes and availability. No zones, FTP, plans, library or file writes. See [docs/profiles.md](docs/profiles.md) |
+| `full` (default) | Every tool: create, update and delete workouts, events, plans, zones, libraries, groups, gear. Use your client's per-tool "needs approval" setting to control writes |
 | `feedback` | Read everything. Write only: `tp_log_workout_feedback` (RPE, feeling, comment, shoe/bike), `tp_add_workout_comment`, `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`, `tp_refresh_auth` |
 
 The `feedback` profile suits an athlete whose coach writes the plan: the AI can read the plan and record how it went, but cannot delete workouts, change zones or reshape the calendar. Tools outside the profile are not listed and answer `UNKNOWN_TOOL` if called.

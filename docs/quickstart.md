@@ -23,7 +23,7 @@ Fill in the values you use on [home.trainingpeaks.com/login](https://home.traini
 ```dotenv
 TP_USERNAME=your-trainingpeaks-username
 TP_PASSWORD=your-trainingpeaks-password
-TP_MCP_PROFILE=feedback          # or full, see Tool profiles
+TP_MCP_PROFILE=full              # optional; `feedback` restricts the server, see Tools and approvals
 ```
 
 `.env` is git-ignored. The server reads it from the directory it starts in, or from the file named by

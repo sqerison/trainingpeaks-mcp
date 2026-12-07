@@ -2126,20 +2126,8 @@ async def _h_schedule_lib(args):
 # Named like reads but they write to a caller-chosen path on the machine running the server.
 _FEEDBACK_EXCLUDED = {"tp_download_workout_file"}
 
-# `planner` = feedback plus managing your own calendar: workouts, strength workouts, events, notes,
-# availability and gear. Still no zones, FTP, nutrition targets, training-plan application, library
-# changes, coach/group tools, or file upload/delete.
-_PLANNER_WRITES = _FEEDBACK_WRITES | {
-    "tp_create_workout", "tp_update_workout", "tp_delete_workout", "tp_copy_workout",
-    "tp_reorder_workouts", "tp_pair_workout", "tp_unpair_workout",
-    "tp_create_strength_workout", "tp_update_strength_workout", "tp_delete_strength_workout",
-    "tp_create_event", "tp_update_event", "tp_delete_event",
-    "tp_create_note", "tp_update_note", "tp_delete_note", "tp_add_note_comment",
-    "tp_create_availability", "tp_delete_availability",
-    "tp_delete_equipment", "tp_schedule_library_workout",
-}
-
-_PROFILES = {"full", "feedback", "planner"}
+# Every tool is available unless TP_MCP_PROFILE=feedback opts in to the read-mostly subset.
+_PROFILES = {"full", "feedback"}
 
 
 def _active_profile() -> str:
@@ -2151,14 +2139,18 @@ def _active_profile() -> str:
     return name
 
 
-_PROFILE = _active_profile()
-if _PROFILE != "full":
-    _writes = _FEEDBACK_WRITES if _PROFILE == "feedback" else _PLANNER_WRITES
-    TOOLS[:] = [
-        _t for _t in TOOLS
-        if _t.name not in _FEEDBACK_EXCLUDED
-        and (_t.name.startswith(_READ_ONLY_PREFIXES) or _t.name in _READ_ONLY_EXTRA or _t.name in _writes)
+def _visible_tools(tools: list[Tool], profile: str) -> list[Tool]:
+    """Tools a profile exposes: everything for `full`, reads plus the feedback writes for `feedback`."""
+    if profile == "full":
+        return list(tools)
+    return [
+        t for t in tools
+        if t.name not in _FEEDBACK_EXCLUDED
+        and (t.name.startswith(_READ_ONLY_PREFIXES) or t.name in _READ_ONLY_EXTRA or t.name in _FEEDBACK_WRITES)
     ]
+
+
+TOOLS[:] = _visible_tools(TOOLS, _active_profile())
 
 _TOOLS_BY_NAME = {_tool.name: _tool for _tool in TOOLS}
 

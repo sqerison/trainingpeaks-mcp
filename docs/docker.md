@@ -21,7 +21,7 @@ first form so the password does not land in your shell history. The variables ar
 |----------|---------|
 | `TP_USERNAME`, `TP_PASSWORD` | Your TrainingPeaks login. The server signs in itself and again when the cookie expires |
 | `TP_AUTH_COOKIE` | Alternative to the login: a `Production_tpAuth` cookie (for accounts with MFA) |
-| `TP_MCP_PROFILE` | `full` (default) or `feedback`, see [tool profiles](profiles.md) |
+| `TP_MCP_PROFILE` | `full` (default) or `feedback`, see [Tools and approvals](profiles.md) |
 
 Tags: `latest` (main), `X.Y.Z` and `X.Y` (releases), `sha-<commit>`.
 
@@ -78,7 +78,7 @@ Claude Desktop passes the `env` block to the `docker` process, and `-e NAME` for
 - Takes credentials only from environment variables (`-e`, or Compose reading `.env`). Nothing secret is baked
   into the image.
 - Signs in at start-up and again whenever the cookie expires.
-- `TP_MCP_PROFILE` chooses the [tool profile](profiles.md).
+- `TP_MCP_PROFILE` can restrict the server, see [Tools and approvals](profiles.md).
 
 !!! note
     Compose v2.2 and older has no `-i` flag for `run`. Stdin is attached by default and `-T` only
