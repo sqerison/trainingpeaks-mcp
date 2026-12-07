@@ -12,6 +12,8 @@ Connect TrainingPeaks to Claude and other AI assistants via the Model Context Pr
 > - **Tool profiles.** `TP_MCP_PROFILE=feedback` gives an athlete who is coached by someone else read access to everything and write access only to feedback. See [Tool profiles](#tool-profiles).
 > - **Gear on workouts.** Attach a shoe or bike to a workout (`equipment_shoe_id`, `equipment_bike_id`), and `tp_create_equipment` now actually saves. See [Gear (equipment)](#gear-equipment).
 
+**Documentation:** <https://sqerison.github.io/trainingpeaks-mcp/> (sources in [`docs/`](docs/), built with MkDocs on every push to `main`).
+
 **No API approval required.** The official Training Peaks API is approval-gated, but this server signs in the same way the website does, or uses a session cookie that any user can set up in minutes. Your credentials stay on your machine and are only sent to TrainingPeaks.
 
 ## What You Can Do

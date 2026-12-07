@@ -1,0 +1,54 @@
+site_name: TrainingPeaks MCP
+site_description: Connect TrainingPeaks to Claude and other MCP clients. Sign in with a username and password, run in Docker, keep an AI to feedback-only writes.
+site_url: https://sqerison.github.io/trainingpeaks-mcp/
+repo_url: https://github.com/sqerison/trainingpeaks-mcp
+repo_name: sqerison/trainingpeaks-mcp
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+exclude_docs: |
+  mcp-2026-07-28-adoption-prd.md
+  PROGRESS.md
+  tpmcp-prd.md
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.highlight
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Sign in and connect: quickstart.md
+      - Docker: docker.md
+  - Using it:
+      - Tool profiles: profiles.md
+      - Gear: gear.md
+      - Debrief workflow: debrief-workflow.md
+  - Running it for others:
+      - Public deployment: DEPLOYMENT.md
+  - Reference:
+      - API notes: API.md
+      - Credits: credits.md
