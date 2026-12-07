@@ -1,6 +1,6 @@
 # Claude skill
 
-`skills/training-debrief/SKILL.md` teaches Claude how to use this server for an athlete who is coached by
+`skills/trainingpeaks/SKILL.md` teaches Claude how to use this server for an athlete who is coached by
 someone else: debrief a finished workout, log RPE, feeling, pain and shoes, and brief the day or the week from
 the coach's plan. It works only with this MCP. It has no other dependencies and writes only to TrainingPeaks.
 
@@ -27,7 +27,7 @@ Install the MCP server first, so the `tp_*` tools exist. Then pick one.
 
 ```text
 /plugin marketplace add sqerison/trainingpeaks-mcp
-/plugin install trainingpeaks-debrief@trainingpeaks-mcp
+/plugin install trainingpeaks@trainingpeaks-mcp
 ```
 
 Update later with `/plugin marketplace update trainingpeaks-mcp`.
@@ -35,9 +35,9 @@ Update later with `/plugin marketplace update trainingpeaks-mcp`.
 ### Claude Code: as a project skill
 
 ```bash
-mkdir -p .claude/skills/training-debrief
-curl -L -o .claude/skills/training-debrief/SKILL.md \
-  https://raw.githubusercontent.com/sqerison/trainingpeaks-mcp/main/skills/training-debrief/SKILL.md
+mkdir -p .claude/skills/trainingpeaks
+curl -L -o .claude/skills/trainingpeaks/SKILL.md \
+  https://raw.githubusercontent.com/sqerison/trainingpeaks-mcp/main/skills/trainingpeaks/SKILL.md
 ```
 
 Use a release tag instead of `main` to pin a version.
@@ -46,7 +46,7 @@ Use a release tag instead of `main` to pin a version.
 
 Download the zip from the latest release and upload it under Settings, Capabilities, Skills:
 
-<https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/training-debrief.zip>
+<https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/trainingpeaks.zip>
 
 claude.ai has no "install from URL", so after a new release download the zip again and upload it over the old
 one.
@@ -60,7 +60,7 @@ tool names, which are the server's own.
 
 Pushing a tag such as `v0.2.0` runs two workflows:
 
-- `release.yml` zips `skills/training-debrief/` and attaches `training-debrief.zip` to a GitHub Release. The
+- `release.yml` zips `skills/trainingpeaks/` and attaches `trainingpeaks.zip` to a GitHub Release. The
   `latest/download` link above always points at the newest one.
 - `docker.yml` builds and pushes the multi-architecture image to `ghcr.io/sqerison/trainingpeaks-mcp` with the
   tags `latest`, `0.2.0`, `0.2` and `sha-...`.

@@ -1,5 +1,5 @@
 {
-  "name": "trainingpeaks-debrief",
+  "name": "trainingpeaks",
   "description": "Skill for the TrainingPeaks MCP: debrief a finished workout, log RPE, feeling, pain and shoes, and brief the day or week from the coach's plan.",
   "version": "0.1.0",
   "author": { "name": "sqerison", "url": "https://github.com/sqerison" },

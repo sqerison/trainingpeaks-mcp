@@ -365,7 +365,7 @@ The container runs as an unprivileged user with a read-only filesystem, no capab
 
 ### Claude skill
 
-`skills/training-debrief/` is a skill that debriefs finished workouts, logs RPE, feeling, pain and shoes, and briefs the day or week from the coach's plan. Claude Code: `/plugin marketplace add sqerison/trainingpeaks-mcp`, then `/plugin install trainingpeaks-debrief@trainingpeaks-mcp`. claude.ai: upload [`training-debrief.zip`](https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/training-debrief.zip). See [docs/skill.md](docs/skill.md).
+`skills/trainingpeaks/` is a skill that debriefs finished workouts, logs RPE, feeling, pain and shoes, and briefs the day or week from the coach's plan. Claude Code: `/plugin marketplace add sqerison/trainingpeaks-mcp`, then `/plugin install trainingpeaks@trainingpeaks-mcp`. claude.ai: upload [`trainingpeaks.zip`](https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/trainingpeaks.zip). See [docs/skill.md](docs/skill.md).
 
 ### Gear (equipment)
 

@@ -1,5 +1,5 @@
 ---
-name: training-debrief
+name: trainingpeaks
 description: Debrief a finished workout and brief the day or week using only the TrainingPeaks MCP. Asks how the workout went, collects what the athlete did not say (RPE, feeling, pain, shoes, route, fuel), writes RPE/feeling/shoes/comment to TrainingPeaks, and briefs today or the week from the coach's plan plus TrainingPeaks metrics and fitness. Use when the user says they finished a workout ("пробіг", "закінчив", "як пройшло"), asks what is planned today or this week ("що сьогодні по плану"), or wants to log how a session felt in TrainingPeaks.
 ---
 

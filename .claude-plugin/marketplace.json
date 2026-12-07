@@ -3,7 +3,7 @@
   "owner": { "name": "sqerison", "url": "https://github.com/sqerison" },
   "plugins": [
     {
-      "name": "trainingpeaks-debrief",
+      "name": "trainingpeaks",
       "source": "./",
       "description": "Workout debrief and day/week brief skill for the TrainingPeaks MCP."
     }
