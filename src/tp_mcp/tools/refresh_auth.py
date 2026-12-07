@@ -8,7 +8,7 @@ SECURITY NOTES:
 
 from typing import Any
 
-from tp_mcp.auth import store_credential, validate_auth
+from tp_mcp.auth import LoginStatus, login_and_store, store_credential, validate_auth
 from tp_mcp.auth.browser import extract_tp_cookie
 
 
@@ -43,7 +43,22 @@ async def tp_refresh_auth(browser: str = "auto") -> dict[str, Any]:
     Returns:
         Dict with success status and message.
     """
-    # Try to extract cookie from browser
+    # Prefer a username/password login when TP_USERNAME / TP_PASSWORD are configured:
+    # it needs no browser and works on servers and containers.
+    login = await login_and_store()
+    if login.is_success:
+        validation = await validate_auth(login.cookie or "")
+        if validation.is_valid:
+            return _sanitize_result({
+                "success": True,
+                "message": "Authentication refreshed with username and password",
+                "athlete_id": validation.athlete_id,
+                "email": validation.email,
+                "action_needed": None,
+            })
+    login_note = None if login.status == LoginStatus.NO_CREDENTIALS else login.message
+
+    # Fall back to extracting the cookie from a browser
     result = extract_tp_cookie(browser if browser != "auto" else None)
 
     if not result.success:
@@ -59,10 +74,10 @@ async def tp_refresh_auth(browser: str = "auto") -> dict[str, Any]:
         return {
             "success": False,
             "message": "Could not extract cookie from browser",
-            "details": result.message,
+            "details": result.message if login_note is None else f"{login_note} {result.message}",
             "action_needed": (
                 "Make sure you're logged into TrainingPeaks at app.trainingpeaks.com "
-                "in your browser, then try again. Or run 'tp-mcp auth' manually."
+                "in your browser, then try again. Or run 'tp-mcp auth' manually, or set TP_USERNAME and TP_PASSWORD."
             ),
         }
 

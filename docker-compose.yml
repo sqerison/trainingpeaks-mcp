@@ -1,0 +1,26 @@
+# TrainingPeaks MCP over stdio.
+#
+#   cp .env.example .env        # then edit TP_USERNAME / TP_PASSWORD
+#   docker compose build
+#   docker compose run --rm -i tp-mcp          # speaks MCP on stdin/stdout
+#
+# An MCP client starts it the same way, see "Docker" in README.md. The container is started per
+# session and exits when the client disconnects; it has no ports and no persistent state.
+services:
+  tp-mcp:
+    build: .
+    image: tp-mcp:local
+    stdin_open: true          # MCP stdio needs an open stdin
+    tty: false
+    env_file:
+      - .env
+    environment:
+      # Overrides .env; default keeps the full tool set.
+      TP_MCP_PROFILE: ${TP_MCP_PROFILE:-full}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp

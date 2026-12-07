@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from tp_mcp.auth import get_credential
+from tp_mcp.auth import LoginStatus, get_credential, login_and_store
 
 logger = logging.getLogger("tp-mcp")
 
@@ -212,8 +212,14 @@ class TPClient:
             "Content-Type": "application/json",
         }
 
-    async def _exchange_cookie_for_token(self) -> APIResponse:
+    async def _exchange_cookie_for_token(self, _allow_login: bool = True) -> APIResponse:
         """Exchange the stored cookie for an OAuth access token.
+
+        When no cookie is available, or TrainingPeaks reports it expired, and
+        TP_USERNAME / TP_PASSWORD are configured, signs in with them once and retries.
+
+        Args:
+            _allow_login: Internal flag so a failed login never loops.
 
         Returns:
             APIResponse with token data or error.
@@ -224,10 +230,23 @@ class TPClient:
 
         cred = get_credential()
         if not cred.success or not cred.cookie:
+            if _allow_login:
+                login = await login_and_store()
+                if login.is_success:
+                    return await self._exchange_cookie_for_token(_allow_login=False)
+                if login.status != LoginStatus.NO_CREDENTIALS:
+                    return APIResponse(
+                        success=False,
+                        error_code=ErrorCode.AUTH_INVALID,
+                        message=login.message,
+                    )
             return APIResponse(
                 success=False,
                 error_code=ErrorCode.AUTH_INVALID,
-                message="No credential stored. Run 'tp-mcp auth' to authenticate.",
+                message=(
+                    "No credential stored. Run 'tp-mcp auth' to authenticate, "
+                    "or set TP_USERNAME and TP_PASSWORD."
+                ),
             )
 
         url = f"{self.base_url}{TOKEN_ENDPOINT}"
@@ -241,6 +260,10 @@ class TPClient:
             )
 
             if response.status_code == 401:
+                if _allow_login:
+                    login = await login_and_store()
+                    if login.is_success:
+                        return await self._exchange_cookie_for_token(_allow_login=False)
                 return APIResponse(
                     success=False,
                     error_code=ErrorCode.AUTH_EXPIRED,

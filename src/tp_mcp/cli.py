@@ -1,14 +1,19 @@
 """CLI commands for TrainingPeaks MCP Server."""
 
+import asyncio
 import getpass
 import sys
 
 from tp_mcp.auth import (
     AuthStatus,
+    LoginCredentials,
+    TrainingPeaksLogin,
     clear_credential,
+    credentials_from_env,
     get_credential,
     get_storage_backend,
     is_keyring_available,
+    load_env_file,
     store_credential,
     validate_auth_sync,
 )
@@ -113,6 +118,49 @@ def cmd_auth(from_browser: str | None = None) -> int:
     return 0
 
 
+def cmd_login() -> int:
+    """Sign in with a username and password and store the session cookie.
+
+    Uses TP_USERNAME / TP_PASSWORD (environment or .env file) when set, else prompts.
+
+    Returns:
+        Exit code (0 for success, 1 for failure).
+    """
+    credentials = credentials_from_env()
+    if credentials is None:
+        try:
+            username = input("TrainingPeaks username: ").strip()
+            password = getpass.getpass("Password (hidden): ")
+        except (KeyboardInterrupt, EOFError):
+            print("\nCancelled.")
+            return 1
+        if not username or not password:
+            print("Error: username and password are required.")
+            return 1
+        credentials = LoginCredentials(username=username, password=password)
+
+    print("Signing in...")
+    login = asyncio.run(TrainingPeaksLogin(credentials).login())
+    if not login.is_success or not login.cookie:
+        print(f"Error: {login.message}")
+        return 1
+
+    result = validate_auth_sync(login.cookie)
+    if not result.is_valid:
+        print(f"Error: {result.message}")
+        return 1
+
+    store_result = store_credential(login.cookie)
+    if not store_result.success:
+        print(f"Error storing credential: {store_result.message}")
+        return 1
+
+    print("Signed in.")
+    print(f"  Email: {result.email}")
+    print(f"  Athlete ID: {result.athlete_id}")
+    return 0
+
+
 def cmd_auth_status() -> int:
     """Check current authentication status.
 
@@ -207,6 +255,7 @@ def cmd_help() -> int:
     print("Commands:")
     print("  auth                  Authenticate with TrainingPeaks")
     print("    --from-browser X    Extract cookie from browser (chrome, firefox, safari, edge, auto)")
+    print("  login                 Sign in with username and password (TP_USERNAME / TP_PASSWORD or prompt)")
     print("  auth-status           Check authentication status")
     print("  auth-clear            Clear stored cookie")
     print("  config                Output Claude Desktop config snippet")
@@ -214,6 +263,7 @@ def cmd_help() -> int:
     print("  help                  Show this help message")
     print()
     print("Examples:")
+    print("  tp-mcp login                     # Username and password, no browser needed")
     print("  tp-mcp auth                      # Manual cookie entry")
     print("  tp-mcp auth --from-browser auto  # Auto-detect browser")
     print("  tp-mcp auth --from-browser chrome")
@@ -227,6 +277,10 @@ def main() -> int:
     Returns:
         Exit code.
     """
+    # Read .env (or the file named by TP_ENV_FILE) before anything else, so TP_USERNAME,
+    # TP_PASSWORD and TP_MCP_PROFILE are visible when the server module is imported.
+    load_env_file()
+
     if len(sys.argv) < 2:
         return cmd_help()
 
@@ -246,6 +300,7 @@ def main() -> int:
         return cmd_auth(from_browser=from_browser)
 
     commands = {
+        "login": cmd_login,
         "auth-status": cmd_auth_status,
         "auth-clear": cmd_auth_clear,
         "config": cmd_config,

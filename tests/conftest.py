@@ -5,6 +5,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+# Hermetic tests: a developer's real .env (credentials, tool profile) must never leak in, and no
+# test may attempt a real login. Subprocess-based tests inherit this environment.
+os.environ["TP_ENV_FILE"] = os.path.join(os.path.dirname(__file__), "does-not-exist.env")
+for _name in ("TP_USERNAME", "TP_PASSWORD", "TP_MCP_PROFILE"):
+    os.environ.pop(_name, None)
+
 # Test cookie (fake, for testing only)
 TEST_COOKIE = "test_cookie_value_12345"
 TEST_ATHLETE_ID = 123456
@@ -159,3 +165,13 @@ def mock_api_responses():
             },
         ],
     }
+
+
+@pytest.fixture(autouse=True)
+def _reset_session_cookie():
+    """Login tests set a process-wide cookie; never let it leak into other tests."""
+    from tp_mcp.auth.storage import set_session_cookie
+
+    set_session_cookie(None)
+    yield
+    set_session_cookie(None)

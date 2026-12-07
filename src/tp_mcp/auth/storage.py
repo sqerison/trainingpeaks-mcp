@@ -20,6 +20,16 @@ from tp_mcp.auth.keyring import store_credential as store_credential_keyring
 
 ENV_VAR_NAME = "TP_AUTH_COOKIE"
 
+# Cookie obtained by a username/password login during this process. It wins over every other
+# source, because it is by definition the freshest one.
+_session_cookie: str | None = None
+
+
+def set_session_cookie(cookie: str | None) -> None:
+    """Remember a freshly obtained cookie for the lifetime of this process."""
+    global _session_cookie
+    _session_cookie = cookie or None
+
 
 def get_storage_backend() -> str:
     """Get the current storage backend name.
@@ -27,6 +37,8 @@ def get_storage_backend() -> str:
     Returns:
         Name of the storage backend being used.
     """
+    if _session_cookie:
+        return "login"
     if os.environ.get(ENV_VAR_NAME):
         return "environment"
     if is_keyring_available():
@@ -74,6 +86,7 @@ def get_credential() -> CredentialResult:
     """Retrieve the TrainingPeaks auth cookie.
 
     Checks in order:
+    0. Cookie from a username/password login made by this process
     1. TP_AUTH_COOKIE environment variable (supported auth method for
        headless servers, containers, and CI)
     2. System keyring
@@ -82,6 +95,13 @@ def get_credential() -> CredentialResult:
     Returns:
         CredentialResult with cookie if found.
     """
+    if _session_cookie:
+        return CredentialResult(
+            success=True,
+            message="Credential from username/password login",
+            cookie=_session_cookie,
+        )
+
     # Check environment variable first (supported headless/container/CI
     # auth path; takes precedence over stored credentials)
     env_cookie = os.environ.get(ENV_VAR_NAME)
