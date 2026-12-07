@@ -336,6 +336,7 @@ async def tp_get_workout(workout_id: str) -> dict[str, Any]:
                 # v6 fields not exposed by the parser model.
                 "rpe": raw_data.get("rpe"),
                 "feeling": raw_data.get("feeling"),
+                "athlete_comment": raw_data.get("athleteComments"),
                 "equipment_shoe_id": raw_data.get("equipmentShoeId"),
                 "equipment_bike_id": raw_data.get("equipmentBikeId"),
                 "new_comment": raw_data.get("newComment"),

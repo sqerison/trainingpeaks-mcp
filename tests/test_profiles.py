@@ -79,6 +79,12 @@ def test_feedback_profile_has_no_write_tools_beyond_the_allowlist():
     assert unexpected == []
 
 
+def test_feedback_profile_cannot_write_files():
+    names = _tool_names("feedback")
+    assert "tp_download_workout_file" not in names
+    assert "tp_download_workout_file" in _tool_names("full")
+
+
 def test_blocked_tool_answers_unknown_tool():
     code = textwrap.dedent(
         """

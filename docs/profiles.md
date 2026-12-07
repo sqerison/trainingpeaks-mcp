@@ -22,7 +22,7 @@ or apply a plan.
 | `tp_create_equipment`, `tp_update_equipment` | Shoes and bikes |
 | `tp_refresh_auth` | Sign in again |
 
-Tools outside the profile are not listed. If a client calls one anyway, the server answers
+`tp_download_workout_file` is also left out of this profile: it writes to a path chosen by the caller, which a read-only profile must not allow. Tools outside the profile are not listed. If a client calls one anyway, the server answers
 `UNKNOWN_TOOL`. Deleting equipment is also out of the profile.
 
 `tp_log_workout_feedback` exists because `tp_update_workout` can rewrite a whole planned workout. The

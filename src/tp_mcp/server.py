@@ -2123,10 +2123,14 @@ async def _h_schedule_lib(args):
     )
 
 
+# Named like reads but they write to a caller-chosen path on the machine running the server.
+_FEEDBACK_EXCLUDED = {"tp_download_workout_file"}
+
 if os.environ.get(PROFILE_ENV_VAR, "full").strip().lower() == "feedback":
     TOOLS[:] = [
         _t for _t in TOOLS
-        if _t.name.startswith(_READ_ONLY_PREFIXES) or _t.name in _READ_ONLY_EXTRA or _t.name in _FEEDBACK_WRITES
+        if _t.name not in _FEEDBACK_EXCLUDED
+        and (_t.name.startswith(_READ_ONLY_PREFIXES) or _t.name in _READ_ONLY_EXTRA or _t.name in _FEEDBACK_WRITES)
     ]
 
 _TOOLS_BY_NAME = {_tool.name: _tool for _tool in TOOLS}

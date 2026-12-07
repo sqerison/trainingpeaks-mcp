@@ -89,6 +89,17 @@ class TestGetWorkoutShowsGear:
         assert result["equipment_bike_id"] is None
 
 
+class TestGetWorkoutShowsAthleteComment:
+    async def test_get_workout_returns_the_stored_athlete_comment(self):
+        raw = {**EXISTING_WORKOUT, "athleteComments": "legs heavy after km 6"}
+        client = _client(get=APIResponse(success=True, data=raw))
+        with patch("tp_mcp.tools.workouts.TPClient") as cls:
+            cls.return_value.__aenter__.return_value = client
+            result = await tp_get_workout(workout_id="42")
+
+        assert result["athlete_comment"] == "legs heavy after km 6"
+
+
 class TestFeedbackTool:
     async def test_shoe_alone_is_enough(self):
         with patch("tp_mcp.server.tp_update_workout", AsyncMock(return_value={"success": True})) as update:
