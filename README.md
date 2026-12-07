@@ -247,7 +247,7 @@ tp-mcp auth-status
 ```
 
 Limits:
-- **Two-factor authentication (MFA)** is not handled. If your account asks for a verification code the login reports `mfa_required`; use a cookie instead (options below).
+- **Two-factor authentication (MFA)** is not supported. If your account asks for a verification code the login reports `mfa_required`. Sign in once in your browser (MFA happens there) and use the cookie instead (options below); the cookie is issued after MFA, so it works for MFA accounts too. MFA detection is based on the markers of the login form and has not been tried against a real MFA account.
 - **Signed up with Google/Apple/Facebook?** Your account has no password yet. Use "Forgot password" on the login page to set one.
 - The password is kept in `.env` or your environment. The server never writes it anywhere, never logs it and never returns it to the AI.
 
@@ -565,6 +565,18 @@ doesn't fit the conventions, add it to the exception sets next to that block
 `_TITLE_OVERRIDES`). `tests/test_tool_metadata.py` fails with instructions if
 a tool is misclassified, and the README tool tables above should gain a row.
 
+## Credits and changes
+
+This project is a fork of **[JamsusMaximus/trainingpeaks-mcp](https://github.com/JamsusMaximus/trainingpeaks-mcp)** by James (MIT licence). The original author wrote the server, the cookie-based authentication, the API client and the 80-plus workout, calendar, analysis, settings, strength, library and coach tools that make up the bulk of this code.
+
+Added in this fork by **[sqerison](https://github.com/sqerison)**:
+
+- **Username/password login** (`src/tp_mcp/auth/login.py`, `session.py`): the `TrainingPeaksLogin` class, automatic sign-in on start-up and after cookie expiry, `.env` / `TP_ENV_FILE` loading, `tp-mcp login`, login-first `tp_refresh_auth`, a process-level session cookie.
+- **Docker and Docker Compose** (`Dockerfile`, `docker-compose.yml`, `.env.example`).
+- **Tool profiles** (`TP_MCP_PROFILE=feedback`) and the `tp_log_workout_feedback` tool.
+- **Gear**: shoe and bike on workouts (`equipment_shoe_id`, `equipment_bike_id`), richer `tp_get_equipment` and `tp_update_equipment`, and the fix that makes `tp_create_equipment` save (the API field is `type`, a purchase date is required).
+- **Docs and tests**: [docs/API.md](docs/API.md) (endpoints and field names checked against a live account), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), and the tests for all of the above. The test suite no longer reads a developer's `.env`.
+
 ## Licence
 
-MIT
+MIT. Copyright is held by the original author and by sqerison for the changes above; see `LICENSE`.
