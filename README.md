@@ -339,6 +339,7 @@ claude mcp add trainingpeaks -e TP_ENV_FILE=/path/to/trainingpeaks-mcp/.env -- /
 | Profile | What the AI can do |
 |---------|--------------------|
 | `full` (default) | Everything: create, update and delete workouts, events, plans, zones, gear |
+| `planner` | `feedback` plus create, change, move and delete workouts, strength workouts, events, notes and availability. No zones, FTP, plans, library or file writes. See [docs/profiles.md](docs/profiles.md) |
 | `feedback` | Read everything. Write only: `tp_log_workout_feedback` (RPE, feeling, comment, shoe/bike), `tp_add_workout_comment`, `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`, `tp_refresh_auth` |
 
 The `feedback` profile suits an athlete whose coach writes the plan: the AI can read the plan and record how it went, but cannot delete workouts, change zones or reshape the calendar. Tools outside the profile are not listed and answer `UNKNOWN_TOOL` if called.

@@ -10,8 +10,9 @@ wrote, records how each session went, and briefs the day or week. It knows nothi
 sheet or skill, and it does not read or write anything outside TrainingPeaks. If the caller (the user or another
 skill) supplies extra facts such as sleep or soreness, use them; never go looking elsewhere.
 
-**The coach's plan is the source of truth.** This skill never edits, moves or deletes planned workouts. It reports a
-conflict to the athlete, who decides and tells the coach.
+**The coach's plan is the source of truth.** While someone else coaches the athlete, this skill never edits, moves
+or deletes planned workouts: it reports a conflict to the athlete, who decides and tells the coach. Only Mode 4
+(self-coached planning) may change the calendar, and only when the planning tools exist and the athlete asks.
 
 Reply in the user's language. Be specific and quantitative; every claim traces to a number. No generic advice.
 
@@ -20,6 +21,10 @@ Reply in the user's language. Be specific and quantitative; every claim traces t
 Read: `tp_get_workouts` (plan and completed), `tp_get_workout`, `tp_analyze_workout`, `tp_get_workout_comments`,
 `tp_get_equipment`, `tp_get_fitness` (CTL, ATL, TSB), `tp_get_metrics` (weight, HRV, sleep, other logged metrics),
 `tp_get_weekly_summary`, `tp_get_events`, `tp_get_next_event`.
+Planning tools (only with `TP_MCP_PROFILE=planner` or `full`; check they are listed before offering Mode 4):
+`tp_create_workout`, `tp_update_workout`, `tp_delete_workout`, `tp_copy_workout`, `tp_reorder_workouts`,
+`tp_create_strength_workout`, `tp_update_strength_workout`, `tp_delete_strength_workout`, `tp_create_event`,
+`tp_update_event`, `tp_delete_event`, `tp_create_note`, `tp_update_note`, `tp_delete_note`.
 Write: `tp_log_workout_feedback` (RPE, feeling, comment, shoe or bike), `tp_add_workout_comment`,
 `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`.
 
@@ -81,9 +86,29 @@ If a call fails, run `tp_auth_status`, say what is wrong, and stop; do not guess
 3. Flag where the plan breaks a stated constraint of the athlete (travel, days off, an injury he reported). **Do not
    edit the plan.** List the conflict and offer a short message he can send his coach.
 
+## Mode 4: plan and change the calendar (self-coached)
+
+Use only when the athlete asks to plan, move, change or remove sessions, **and** `tp_create_workout`,
+`tp_update_workout` and `tp_delete_workout` are in your tool list. If they are not, say the server runs in the
+feedback profile and that planning needs `TP_MCP_PROFILE=planner`; do not try other routes. If a coach's plan is
+present in the same dates, ask whether the athlete really wants to change it, and never touch sessions the coach
+wrote unless he says so for that session.
+
+1. **Read first.** `tp_get_workouts` for the affected window, so you know what exists and avoid duplicates.
+2. **Propose, then write.** Show the exact change as a short list (date, sport, title, duration or distance, intensity
+   target, structure if any) and wait for a yes. Plans come from what the athlete says, his stated goals and
+   constraints, and the data you read; do not invent targets he did not ask for.
+3. **Changes and deletes:** show what is there now and what it becomes (or "delete: <date, title>") and wait for an
+   explicit yes for each delete; never delete in bulk without listing every item first. Prefer `tp_update_workout` or
+   a move over delete and recreate, so synced device data is kept.
+4. **Write, then read back** with `tp_get_workouts` and report what is now on the calendar. Report failures plainly.
+5. For a week plan, check totals before writing: volume against last week (`tp_get_weekly_summary`), hard sessions and
+   the gap between them, any event or constraint the athlete named.
+
 ## Habits
 
 - When the athlete says he finished a workout, or sends a number or screenshot, start Mode 1 without being asked.
 - Keep open items from the last debrief in the conversation (pain, shoes, a question for the coach) and follow up.
 - Never invent RPE, feeling, pain or shoes. Never diagnose; persistent pain goes to a physio or doctor.
 - Do not write anywhere except TrainingPeaks.
+- Without the planning tools, never claim a session was created, moved or removed.

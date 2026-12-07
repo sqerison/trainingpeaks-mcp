@@ -99,3 +99,23 @@ def test_blocked_tool_answers_unknown_tool():
     env = {**os.environ, "TP_MCP_PROFILE": "feedback"}
     out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True)
     assert out.stdout.strip().splitlines()[-1] == "UNKNOWN_TOOL"
+
+
+def test_planner_profile_manages_the_calendar_but_not_zones_or_plans():
+    names = set(_tool_names("planner"))
+    feedback = set(_tool_names("feedback"))
+    assert feedback < names
+    for visible in ("tp_create_workout", "tp_update_workout", "tp_delete_workout", "tp_copy_workout",
+                    "tp_create_event", "tp_delete_event", "tp_create_note", "tp_delete_note",
+                    "tp_create_strength_workout", "tp_delete_equipment"):
+        assert visible in names
+    for hidden in ("tp_update_hr_zones", "tp_update_ftp", "tp_update_speed_zones", "tp_create_zones",
+                   "tp_apply_training_plan", "tp_delete_library", "tp_create_library",
+                   "tp_delete_group", "tp_upload_workout_file", "tp_delete_workout_file",
+                   "tp_download_workout_file", "tp_update_nutrition"):
+        assert hidden not in names
+
+
+def test_unknown_profile_fails_closed_to_feedback():
+    assert _tool_names("feedbak") == _tool_names("feedback")
+    assert "tp_delete_workout" not in _tool_names("feedbak")
