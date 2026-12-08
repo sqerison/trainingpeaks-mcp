@@ -5,14 +5,15 @@ description: Work with a TrainingPeaks account through the TrainingPeaks MCP. De
 
 # TrainingPeaks
 
-Works with one thing: the TrainingPeaks MCP (`mcp__trainingpeaks__*`). It knows nothing about any other tool, file,
+Works with one thing: the TrainingPeaks MCP, under whatever prefix this session gives its `tp_*` tools (for example
+`mcp__trainingpeaks__*` or `mcp__claude_ai_TrainingPeaks__*`). If there are two, use the one the user or caller names, else the one that has the tools the task needs, and keep to it. It knows nothing about any other tool, file,
 sheet or skill, and reads or writes nothing outside TrainingPeaks. If the caller (the user or another skill) supplies
 extra facts such as sleep or soreness, use them; never go looking elsewhere. Reply in the user's language. Be
 specific and quantitative; every claim traces to a number. No generic advice.
 
 ## Rules for every write
 
-All tools are available, so the care is yours.
+The server may expose every tool, so the care is yours. A restricted server exposes fewer (see Tools by area).
 
 - **Read before you write**, so you know what exists and avoid duplicates.
 - **Show the exact change and wait for a yes** before any write: dates, titles, values, what it replaces. The athlete
@@ -82,6 +83,20 @@ another route.
 6. **Settings, zones, FTP and nutrition.**
 7. **Plans, library and events.**
 8. **Files, groups and coach tools.**
+
+## Check pairing when a day has two sessions of one sport
+
+TrainingPeaks attaches a synced activity to a planned workout by itself. With two planned sessions of the same sport on
+one day it can cross them, so each shows the other's time, heart rate and TSS.
+
+- Before saying a session is done, and before writing feedback, compare every completed session that day with the
+  device activity: actual duration against planned, and start order or activity name when the athlete or caller gives
+  them. A 25-minute plan holding 14 minutes next to a 10-minute plan holding 26 is a crossed pair.
+- To fix: show what is attached to what and what it should be, get a yes, `tp_unpair_workout` on both, then
+  `tp_pair_workout` with the right ids. Unpairing keeps the id on the completed half and creates a new id for the
+  planned half. Read back; comments stay with the completed half, so check they sit under the right title.
+- When you add your own session next to a coach's session of the same sport, say that the pair may cross and check it
+  after the sync.
 
 ## Mode 1: debrief after a workout
 

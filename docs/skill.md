@@ -26,6 +26,9 @@ change and waits for a yes, asks again before anything destructive (deletes, zon
 a plan, library and group changes, files), never touches a coach's sessions unless you name them, and reads
 every write back. A test keeps the skill's tool list in step with the server.
 
+When a day holds two planned sessions of the same sport, TrainingPeaks can attach the synced activities to the wrong
+plans. The skill compares actual with planned time and, on your yes, unpairs and pairs them correctly.
+
 Set per-tool approvals in your client as well, see [Tools and approvals](profiles.md).
 
 ## Install
