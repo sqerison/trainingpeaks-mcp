@@ -112,6 +112,13 @@ connection opens the gateway's login page; sign in with the connector password.
 - The server signs in when it starts and again when TrainingPeaks says the cookie expired, so no cron job is
   needed. With MFA enabled on the account this stops working: see "MFA" in the README.
 
+### File tools on a remote server
+
+`tp_upload_workout_file` reads a path and `tp_download_workout_file` writes one. On a server other people (or text from
+other people, such as a coach comment) can reach, that exposes the container's own files, including its environment.
+Set `TP_MCP_FILE_DIR` to the only directory these tools may use. The published Docker image sets `/tmp/tp-mcp`; if you
+build your own image, set it yourself.
+
 ### Verify
 
 Without a token the gateway must refuse:

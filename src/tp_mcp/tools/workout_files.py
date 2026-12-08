@@ -2,6 +2,7 @@
 
 import base64
 import gzip
+import os
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,29 @@ from typing import Any
 from tp_mcp.client import TPClient
 
 FILE_DATA_DIR = Path(tempfile.gettempdir()) / "tp-mcp" / "files"
+
+
+def _confine(path: Path) -> Path | None:
+    """Resolve a caller-supplied path, honouring TP_MCP_FILE_DIR.
+
+    Without the variable any path is allowed (local use). With it, relative paths start
+    in that directory and anything that resolves outside it (including through "..",
+    or a symlink) is refused: a remote server must not expose its own files.
+    """
+    root_setting = os.environ.get("TP_MCP_FILE_DIR", "").strip()
+    if not root_setting:
+        return path.resolve()
+    root = Path(root_setting).resolve()
+    resolved = (root / path).resolve()
+    return resolved if resolved.is_relative_to(root) else None
+
+
+def _outside_file_dir() -> dict[str, Any]:
+    return {
+        "isError": True,
+        "error_code": "VALIDATION_ERROR",
+        "message": "Path is outside the directory this server may use (TP_MCP_FILE_DIR).",
+    }
 
 
 def _is_numeric_id(value: str, *, allow_negative: bool = False) -> bool:
@@ -96,8 +120,11 @@ async def tp_upload_workout_file(
     raw_bytes: bytes
     file_name: str
     if file_path:
+        source = _confine(Path(file_path))
+        if source is None:
+            return _outside_file_dir()
         try:
-            raw_bytes = Path(file_path).read_bytes()
+            raw_bytes = source.read_bytes()
         except OSError as e:
             return {
                 "isError": True,
@@ -209,6 +236,9 @@ async def tp_download_workout_file(
             "message": "file_id must be a numeric ID (can be negative).",
         }
 
+    if output_path and _confine(Path(output_path)) is None:
+        return _outside_file_dir()
+
     async with TPClient() as client:
         athlete_id = await client.ensure_athlete_id()
         if not athlete_id:
@@ -233,12 +263,13 @@ async def tp_download_workout_file(
         filename = _parse_content_disposition_filename(response.content_disposition)
         content = response.content
         if output_path:
-            target = Path(output_path)
-            if target.exists() and target.is_dir():
+            target = _confine(Path(output_path))
+            if target is not None and target.is_dir():
                 save_name = filename or f"workout_{workout_id}_file_{file_id}.fit.gz"
-                file_out = (target / Path(save_name).name).resolve()
-            else:
-                file_out = target.resolve()
+                target = _confine(target / Path(save_name).name)
+            if target is None:
+                return _outside_file_dir()
+            file_out = target
             file_out.parent.mkdir(parents=True, exist_ok=True)
             file_out.write_bytes(content)
             saved_to = str(file_out)
