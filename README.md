@@ -1,16 +1,10 @@
 # TrainingPeaks MCP Server
 
-<a href="https://glama.ai/mcp/servers/@JamsusMaximus/TrainingPeaks-MCP">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/@JamsusMaximus/TrainingPeaks-MCP/badge" alt="TrainingPeaks MCP server" />
+<a href="https://glama.ai/mcp/servers/@sqerison/trainingpeaks-mcp">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@sqerison/trainingpeaks-mcp/badge" alt="TrainingPeaks MCP server" />
 </a>
 
 Connect TrainingPeaks to Claude and other AI assistants via the Model Context Protocol (MCP). Query workouts, build structured intervals, manage your calendar, track fitness trends, and control your training through natural conversation.
-
-> **This is a fork of [JamsusMaximus/trainingpeaks-mcp](https://github.com/JamsusMaximus/trainingpeaks-mcp)** (MIT). Additions in this fork:
-> - **Sign in with your username and password.** The server logs in by itself on start-up and again whenever the session cookie expires. No browser, no copying cookies. See [Sign in with a username and password](#sign-in-with-a-username-and-password).
-> - **Docker and Docker Compose.** See [Docker](#docker).
-> - **Optional restricted profile.** All tools are on by default; `TP_MCP_PROFILE=feedback` limits writes to feedback for shared or public deployments. See [Tool profiles](#tool-profiles).
-> - **Gear on workouts.** Attach a shoe or bike to a workout (`equipment_shoe_id`, `equipment_bike_id`), and `tp_create_equipment` now actually saves. See [Gear (equipment)](#gear-equipment).
 
 **Documentation:** <https://trainingpeaks-mcp.apprecode.com/> (sources in [`docs/`](docs/), built with MkDocs on every push to `main`).
 
@@ -205,17 +199,17 @@ out. The tools' text output is unaffected either way.)*
 If you have [Claude Code](https://claude.ai/code), paste this prompt:
 
 ```
-Set up the TrainingPeaks MCP server from https://github.com/JamsusMaximus/trainingpeaks-mcp - clone it, create a venv, install it, then walk me through getting my TrainingPeaks cookie from my browser and run tp-mcp auth. Finally, add it to my Claude Desktop config.
+Set up the TrainingPeaks MCP server from https://github.com/sqerison/trainingpeaks-mcp - clone it, create a venv, install it, then have me put my TrainingPeaks username and password into .env myself (never paste them into the chat) and run tp-mcp auth-status. Finally, add it to my Claude Desktop config.
 ```
 
-Claude will handle the installation and guide you through authentication step-by-step.
+Claude will handle the installation and guide you through signing in step-by-step.
 
 ### Option B: Manual Setup
 
 #### Step 1: Install
 
 ```bash
-git clone https://github.com/JamsusMaximus/trainingpeaks-mcp.git
+git clone https://github.com/sqerison/trainingpeaks-mcp.git
 cd trainingpeaks-mcp
 python3 -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
