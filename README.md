@@ -25,7 +25,7 @@ Ask your AI assistant things like:
 - "Set my FTP to 310 and update my power zones"
 - "Add a calendar note for next Monday: rest day, travel"
 
-## Tools (85)
+## Tools (86)
 
 ### Workouts
 | Tool | Description |
