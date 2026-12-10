@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sys
+from pathlib import Path
 from typing import Any
 
 from mcp.server import Server, ServerRequestContext
@@ -111,6 +112,7 @@ from tp_mcp.tools import (
     tp_update_speed_zones,
     tp_update_strength_workout,
     tp_update_workout,
+    tp_update_workout_comment,
     tp_upload_workout_file,
     tp_validate_structure,
 )
@@ -436,6 +438,22 @@ TOOLS = [
                 "comment": {"type": "string"},
             },
             "required": ["workout_id", "comment"],
+        },
+    ),
+    Tool(
+        name="tp_update_workout_comment",
+        description=(
+            "Edit the text of an existing comment on a workout's thread, keeping its id and author. Get the "
+            "comment id from tp_get_workout_comments. Replaces the whole text. Returns the thread read back."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "workout_id": {"type": "string"},
+                "comment_id": {"type": "string", "description": "Numeric id from tp_get_workout_comments."},
+                "comment": {"type": "string", "description": "The new full text."},
+            },
+            "required": ["workout_id", "comment_id", "comment"],
         },
     ),
     Tool(
@@ -1555,6 +1573,7 @@ PROFILE_ENV_VAR = "TP_MCP_PROFILE"
 _FEEDBACK_WRITES = {
     "tp_log_workout_feedback",
     "tp_add_workout_comment",
+    "tp_update_workout_comment",
     "tp_set_workout_note",
     "tp_log_metrics",
     "tp_refresh_auth",
@@ -1793,6 +1812,12 @@ async def _h_get_comments(args): return await tp_get_workout_comments(workout_id
 @_handler("tp_add_workout_comment")
 async def _h_add_comment(args):
     return await tp_add_workout_comment(workout_id=args["workout_id"], comment=args["comment"])
+
+@_handler("tp_update_workout_comment")
+async def _h_update_comment(args):
+    return await tp_update_workout_comment(
+        workout_id=args["workout_id"], comment_id=args["comment_id"], comment=args["comment"],
+    )
 
 @_handler("tp_get_workout_note")
 async def _h_get_workout_note(args):
@@ -2241,9 +2266,17 @@ async def _on_read_resource(ctx: ServerRequestContext, params: ReadResourceReque
     return ReadResourceResult(contents=[TextResourceContents(uri=params.uri, mime_type=mime, text=html)])
 
 
+def _load_instructions() -> str:
+    """Core rules of the bundled skill, sent to every client when it connects."""
+    return (Path(__file__).parent / "data" / "instructions.md").read_text(encoding="utf-8").strip()
+
+
+INSTRUCTIONS = _load_instructions()
+
 server = Server(
     "trainingpeaks-mcp",
     version=__version__,
+    instructions=INSTRUCTIONS,
     on_list_tools=_on_list_tools,
     on_call_tool=_on_call_tool,
     on_list_resources=_on_list_resources,

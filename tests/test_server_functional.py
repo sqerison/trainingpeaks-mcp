@@ -54,6 +54,7 @@ class TestListTools:
             "tp_reorder_workouts",
             "tp_get_workout_comments",
             "tp_add_workout_comment",
+            "tp_update_workout_comment",
             "tp_validate_structure",
             "tp_get_workout_types",
             "tp_get_zone_methods",

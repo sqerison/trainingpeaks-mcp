@@ -49,7 +49,7 @@ this setting, it passes it to you.
   `tp_create_workout`, `tp_update_workout`, `tp_delete_workout`, `tp_copy_workout`, `tp_reorder_workouts`,
   `tp_pair_workout`, `tp_unpair_workout`, `tp_validate_structure`.
 - **Feedback:** `tp_log_workout_feedback` (RPE, feeling, comment, shoe or bike; touches only those fields),
-  `tp_get_workout_comments`, `tp_add_workout_comment`, `tp_get_workout_note`, `tp_set_workout_note`.
+  `tp_get_workout_comments`, `tp_add_workout_comment`, `tp_update_workout_comment`, `tp_get_workout_note`, `tp_set_workout_note`.
 - **Strength:** `tp_get_strength_workouts`, `tp_get_strength_workout`, `tp_get_strength_summary`,
   `tp_search_exercises`, `tp_create_strength_workout`, `tp_update_strength_workout`, `tp_delete_strength_workout`.
 - **Fitness and health:** `tp_get_fitness` (CTL, ATL, TSB), `tp_get_weekly_summary`, `tp_get_peaks`, `tp_get_metrics`,

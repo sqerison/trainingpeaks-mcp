@@ -21,7 +21,7 @@ per-tool approvals), set `TP_MCP_PROFILE=feedback`:
 | Profile | What the AI can do |
 |---------|--------------------|
 | `full` (default) | Every tool |
-| `feedback` | Read everything. Write only `tp_log_workout_feedback`, `tp_add_workout_comment`, `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`, `tp_refresh_auth` |
+| `feedback` | Read everything. Write only `tp_log_workout_feedback`, `tp_add_workout_comment`, `tp_update_workout_comment`, `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`, `tp_refresh_auth` |
 
 `feedback` also leaves out `tp_download_workout_file`, which writes to a path chosen by the caller. Tools
 outside the profile are not listed and answer `UNKNOWN_TOOL`. An unrecognised value (a typo, or the

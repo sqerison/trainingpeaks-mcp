@@ -25,7 +25,7 @@ Ask your AI assistant things like:
 - "Set my FTP to 310 and update my power zones"
 - "Add a calendar note for next Monday: rest day, travel"
 
-## Tools (86)
+## Tools (87)
 
 ### Workouts
 | Tool | Description |
@@ -43,6 +43,7 @@ Ask your AI assistant things like:
 | `tp_log_workout_feedback` | Record RPE, feeling, an athlete comment and the shoe/bike used. Touches only those fields |
 | `tp_get_workout_comments` | Get comments on a workout |
 | `tp_add_workout_comment` | Add a comment to a workout |
+| `tp_update_workout_comment` | Edit an existing comment's text in place |
 | `tp_get_workout_note` | Get the private workout note for a workout |
 | `tp_set_workout_note` | Set or update the private workout note |
 | `tp_upload_workout_file` | Upload a FIT/TCX/GPX file to a workout |
@@ -333,7 +334,7 @@ claude mcp add trainingpeaks -e TP_ENV_FILE=/path/to/trainingpeaks-mcp/.env -- /
 | Profile | What the AI can do |
 |---------|--------------------|
 | `full` (default) | Every tool: create, update and delete workouts, events, plans, zones, libraries, groups, gear. Use your client's per-tool "needs approval" setting to control writes |
-| `feedback` | Read everything. Write only: `tp_log_workout_feedback` (RPE, feeling, comment, shoe/bike), `tp_add_workout_comment`, `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`, `tp_refresh_auth` |
+| `feedback` | Read everything. Write only: `tp_log_workout_feedback` (RPE, feeling, comment, shoe/bike), `tp_add_workout_comment`, `tp_update_workout_comment`, `tp_set_workout_note`, `tp_log_metrics`, `tp_create_equipment`, `tp_update_equipment`, `tp_refresh_auth` |
 
 The `feedback` profile suits an athlete whose coach writes the plan: the AI can read the plan and record how it went, but cannot delete workouts, change zones or reshape the calendar. Tools outside the profile are not listed and answer `UNKNOWN_TOOL` if called.
 
@@ -359,7 +360,7 @@ The container runs as an unprivileged user with a read-only filesystem, no capab
 
 ### Claude skill
 
-`skills/trainingpeaks/` is a skill that debriefs finished workouts, logs RPE, feeling, pain and shoes, and briefs the day or week from the coach's plan. Claude Code: `/plugin marketplace add sqerison/trainingpeaks-mcp`, then `/plugin install trainingpeaks@trainingpeaks-mcp`. claude.ai: upload [`trainingpeaks.zip`](https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/trainingpeaks.zip). See [docs/skill.md](docs/skill.md).
+`skills/trainingpeaks/` is a skill that debriefs finished workouts, logs RPE, feeling, pain and shoes, and briefs the day or week from the coach's plan. Claude Code: `/plugin marketplace add sqerison/trainingpeaks-mcp`, then `/plugin install trainingpeaks@trainingpeaks-mcp`. claude.ai: upload [`trainingpeaks.zip`](https://github.com/sqerison/trainingpeaks-mcp/releases/latest/download/trainingpeaks.zip). The server also sends the skill's core safety rules to every client as MCP instructions, so they apply even without the skill installed. See [docs/skill.md](docs/skill.md).
 
 ### Gear (equipment)
 

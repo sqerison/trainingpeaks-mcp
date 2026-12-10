@@ -15,6 +15,7 @@ from tp_mcp.tools.workouts import (
     tp_get_workout_note,
     tp_set_workout_note,
     tp_update_workout,
+    tp_update_workout_comment,
 )
 
 
@@ -1013,6 +1014,52 @@ class TestWorkoutComments:
         result = await tp_add_workout_comment("1001", "")
         assert result["isError"] is True
         assert result["error_code"] == "VALIDATION_ERROR"
+
+    @pytest.mark.asyncio
+    async def test_update_comment_puts_text_and_verifies_the_read_back(self):
+        put_response = APIResponse(success=True, data=[{"id": 77, "comment": "fixed"}])
+        stored = [{"id": 77, "comment": "fixed", "isCoach": False}]
+        get_response = APIResponse(success=True, data={"workoutId": 1001, "workoutComments": stored})
+
+        with patch("tp_mcp.tools.workouts.TPClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+            mock_instance.put = AsyncMock(return_value=put_response)
+            mock_instance.get = AsyncMock(return_value=get_response)
+            mock_client.return_value.__aenter__.return_value = mock_instance
+
+            result = await tp_update_workout_comment("1001", "77", "  fixed ")
+
+        assert result["success"] is True
+        assert result["comments"] == stored
+        endpoint = mock_instance.put.call_args[0][0]
+        assert endpoint == "/fitness/v2/athletes/123/workouts/1001/comments/77"
+        assert mock_instance.put.call_args[1]["json"] == {"value": "fixed"}
+
+    @pytest.mark.asyncio
+    async def test_update_comment_reports_when_the_stored_text_differs(self):
+        put_response = APIResponse(success=True, data=None)
+        old = [{"id": 77, "comment": "old text"}]
+        get_response = APIResponse(success=True, data={"workoutComments": old})
+
+        with patch("tp_mcp.tools.workouts.TPClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+            mock_instance.put = AsyncMock(return_value=put_response)
+            mock_instance.get = AsyncMock(return_value=get_response)
+            mock_client.return_value.__aenter__.return_value = mock_instance
+
+            result = await tp_update_workout_comment("1001", "77", "new text")
+
+        assert result["isError"] is True
+        assert result["error_code"] == "NOT_VERIFIED"
+
+    @pytest.mark.asyncio
+    async def test_update_comment_rejects_bad_input(self):
+        for args in (("1001", "abc", "x"), ("1001", "", "x"), ("1001", "77", " ")):
+            result = await tp_update_workout_comment(*args)
+            assert result["isError"] is True
+            assert result["error_code"] == "VALIDATION_ERROR"
 
 
 class TestWorkoutNote:

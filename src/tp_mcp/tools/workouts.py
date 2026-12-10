@@ -1040,6 +1040,66 @@ async def tp_get_workout_comments(workout_id: str) -> dict[str, Any]:
         }
 
 
+async def tp_update_workout_comment(workout_id: str, comment_id: str, comment: str) -> dict[str, Any]:
+    """Edit the text of an existing comment on a workout, keeping its id and author.
+
+    Args:
+        workout_id: The workout ID.
+        comment_id: The comment ID, from tp_get_workout_comments.
+        comment: The new comment text.
+
+    Returns:
+        Dict with the stored comment read back from TrainingPeaks, or error.
+    """
+    try:
+        validated = WorkoutIdInput(workout_id=workout_id)
+    except (ValidationError, ValueError) as e:
+        msg = format_validation_error(e) if isinstance(e, ValidationError) else str(e)
+        return {"isError": True, "error_code": "VALIDATION_ERROR", "message": msg}
+
+    comment_id = str(comment_id or "").strip()
+    if not comment_id.isdigit():
+        return {
+            "isError": True,
+            "error_code": "VALIDATION_ERROR",
+            "message": "comment_id must be the numeric id from tp_get_workout_comments.",
+        }
+    if not comment or not comment.strip():
+        return {"isError": True, "error_code": "VALIDATION_ERROR", "message": "Comment must not be empty."}
+
+    async with TPClient() as client:
+        athlete_id = await client.ensure_athlete_id()
+        if not athlete_id:
+            return {
+                "isError": True,
+                "error_code": "AUTH_INVALID",
+                "message": "Could not get athlete ID. Re-authenticate.",
+            }
+
+        endpoint = f"/fitness/v2/athletes/{athlete_id}/workouts/{validated.workout_id}/comments/{comment_id}"
+        response = await client.put(endpoint, json={"value": comment.strip()})
+        if response.is_error:
+            return {
+                "isError": True,
+                "error_code": response.error_code.value if response.error_code else "API_ERROR",
+                "message": response.message,
+            }
+
+        # Read the thread back and confirm the stored text, not just the status code.
+        get_endpoint = f"/fitness/v6/athletes/{athlete_id}/workouts/{validated.workout_id}"
+        get_response = await client.get(get_endpoint)
+        thread = (get_response.data or {}).get("workoutComments") if not get_response.is_error else None
+        stored = next((c for c in thread or [] if str(c.get("id")) == comment_id), None)
+        if stored is None or stored.get("comment") != comment.strip():
+            return {
+                "isError": True,
+                "error_code": "NOT_VERIFIED",
+                "message": "TrainingPeaks accepted the edit but the stored text differs. Check the app.",
+                "comments": thread or [],
+            }
+        return {"success": True, "message": "Comment updated.", "comments": thread, "count": len(thread)}
+
+
 async def tp_add_workout_comment(workout_id: str, comment: str) -> dict[str, Any]:
     """Add a comment to a workout.
 

@@ -97,12 +97,14 @@ from tp_mcp.tools.workouts import (
     tp_set_workout_note,
     tp_unpair_workout,
     tp_update_workout,
+    tp_update_workout_comment,
 )
 from tp_mcp.tools.zone_methods import tp_get_zone_methods
 
 __all__ = [
     "tp_add_note_comment",
     "tp_add_workout_comment",
+    "tp_update_workout_comment",
     "tp_analyze_workout",
     "tp_auth_status",
     "tp_copy_workout",

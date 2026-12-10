@@ -8,6 +8,16 @@ The skill is in English. It tells Claude to answer in the language you write in,
 a few Ukrainian ones ("пробіг", "закінчив", "що сьогодні по плану"). Add your own to the `description` line if you
 use another language.
 
+## What ships with the server
+
+The server sends a short set of core rules (`src/tp_mcp/data/instructions.md`, about 2.5 KB) to every client when it
+connects, over the standard MCP `instructions` field. That works for the remote connector in claude.ai too, so the
+safety rules travel with the MCP: read before write, show the change and wait for a yes, ask twice before anything
+destructive, read back after every write, respect a coach-managed calendar, and how to verify comments.
+
+A connector carries tools and these instructions only. It cannot carry a skill. The full workflows below (debrief, day
+and week briefs, planning) still need the skill installed separately, as described under Install.
+
 ## What it does
 
 | Mode | Ask | Result |
@@ -21,7 +31,7 @@ use another language.
 | 7. Plans and library | "Apply this plan", "schedule that workout" | Shows what lands on the calendar before applying |
 | 8. Files, groups, coach | "Download the FIT file", "add an athlete to a group" | Confirms the path or the athlete first |
 
-All 86 tools are available to it. It first settles who manages the calendar: **coach-managed** (it reads the coach's plan and writes only feedback and your own activities) or **self-managed** (it plans, moves and deletes with your confirmation). It asks once if it is not stated. The skill is the safety layer: it reads before writing, shows the exact
+All 87 tools are available to it. It first settles who manages the calendar: **coach-managed** (it reads the coach's plan and writes only feedback and your own activities) or **self-managed** (it plans, moves and deletes with your confirmation). It asks once if it is not stated. The skill is the safety layer: it reads before writing, shows the exact
 change and waits for a yes, asks again before anything destructive (deletes, zones, FTP, nutrition, applying
 a plan, library and group changes, files), never touches a coach's sessions unless you name them, and reads
 every write back. A test keeps the skill's tool list in step with the server.
