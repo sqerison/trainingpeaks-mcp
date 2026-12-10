@@ -1037,6 +1037,23 @@ class TestWorkoutComments:
         assert mock_instance.put.call_args[1]["json"] == {"value": "fixed"}
 
     @pytest.mark.asyncio
+    async def test_update_comment_accepts_a_rewrapped_stored_text(self):
+        put_response = APIResponse(success=True, data=None)
+        stored = [{"id": 77, "comment": "fixed text\r  with a wrap"}]
+        get_response = APIResponse(success=True, data={"workoutComments": stored})
+
+        with patch("tp_mcp.tools.workouts.TPClient") as mock_client:
+            mock_instance = AsyncMock()
+            mock_instance.ensure_athlete_id = AsyncMock(return_value=123)
+            mock_instance.put = AsyncMock(return_value=put_response)
+            mock_instance.get = AsyncMock(return_value=get_response)
+            mock_client.return_value.__aenter__.return_value = mock_instance
+
+            result = await tp_update_workout_comment("1001", "77", "fixed text with a wrap")
+
+        assert result["success"] is True
+
+    @pytest.mark.asyncio
     async def test_update_comment_reports_when_the_stored_text_differs(self):
         put_response = APIResponse(success=True, data=None)
         old = [{"id": 77, "comment": "old text"}]

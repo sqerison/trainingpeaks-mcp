@@ -93,6 +93,7 @@ from tp_mcp.tools import (
     tp_list_notes,
     tp_list_training_plans,
     tp_log_metrics,
+    tp_log_workout_feedback,
     tp_pair_workout,
     tp_refresh_auth,
     tp_remove_athletes_from_group,
@@ -1545,7 +1546,8 @@ TOOLS.append(
         description=(
             "Record how a workout felt: RPE (0-10), feeling (0-10), an athlete comment and the gear used "
             "(shoe/bike) on a completed workout. Touches only these fields; never changes the plan, date, "
-            "structure or title."
+            "structure or title. The comment goes to the workout's comment thread (the same text is not posted "
+            "twice). Every value is read back; a mismatch returns NOT_VERIFIED."
         ),
         input_schema={
             "type": "object",
@@ -1767,14 +1769,7 @@ async def _h_update_workout(args):
 
 @_handler("tp_log_workout_feedback")
 async def _h_log_workout_feedback(args):
-    fields = ("rpe", "feeling", "athlete_comment", "equipment_shoe_id", "equipment_bike_id")
-    if all(args.get(f) in (None, "") for f in fields):
-        return {
-            "isError": True,
-            "error_code": "INVALID_ARGS",
-            "message": "Give at least one of: " + ", ".join(fields) + ".",
-        }
-    return await tp_update_workout(
+    return await tp_log_workout_feedback(
         workout_id=args["workout_id"],
         rpe=args.get("rpe"),
         feeling=args.get("feeling"),

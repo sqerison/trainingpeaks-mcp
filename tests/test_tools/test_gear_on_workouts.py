@@ -101,27 +101,88 @@ class TestGetWorkoutShowsAthleteComment:
 
 
 class TestFeedbackTool:
-    async def test_shoe_alone_is_enough(self):
-        with patch("tp_mcp.server.tp_update_workout", AsyncMock(return_value={"success": True})) as update:
-            out = await call_tool("tp_log_workout_feedback", {"workout_id": "42", "equipment_shoe_id": 77})
+    @staticmethod
+    def _patches(update=None, workout_reads=(), add=None):
+        reads = list(workout_reads)
+        return (
+            patch("tp_mcp.tools.workouts.tp_update_workout", update or AsyncMock(return_value={"success": True})),
+            patch("tp_mcp.tools.workouts.tp_get_workout", AsyncMock(side_effect=reads)),
+            patch("tp_mcp.tools.workouts.tp_add_workout_comment", add or AsyncMock(return_value={"success": True})),
+        )
 
-        assert "success" in out[0].text
+    async def _call(self, args, **kw):
+        update, get, add = self._patches(**kw)
+        with update as u, get as g, add as a:
+            out = await call_tool("tp_log_workout_feedback", args)
+        return out[0].text, u, g, a
+
+    async def test_shoe_alone_is_enough_and_is_read_back(self):
+        stored = {"equipment_shoe_id": 77, "workout_comments": []}
+        text, update, _, add = await self._call(
+            {"workout_id": "42", "equipment_shoe_id": 77}, workout_reads=[stored],
+        )
+
+        assert "verified" in text
         assert update.call_args.kwargs["equipment_shoe_id"] == 77
         assert update.call_args.kwargs["rpe"] is None
+        assert "athlete_comment" not in update.call_args.kwargs
+        add.assert_not_called()
 
     async def test_needs_at_least_one_field(self):
         out = await call_tool("tp_log_workout_feedback", {"workout_id": "42"})
         assert "INVALID_ARGS" in out[0].text
 
-    async def test_passes_all_feedback_fields(self):
-        with patch("tp_mcp.server.tp_update_workout", AsyncMock(return_value={"success": True})) as update:
-            await call_tool(
-                "tp_log_workout_feedback",
-                {"workout_id": "42", "rpe": 6, "feeling": 5, "athlete_comment": "legs heavy"},
-            )
+    async def test_comment_goes_to_the_thread_not_the_legacy_field(self):
+        before = {"workout_comments": []}
+        after = {"rpe": 6, "feeling": 5, "workout_comments": [{"id": 1, "comment": "legs heavy"}]}
+        text, update, _, add = await self._call(
+            {"workout_id": "42", "rpe": 6, "feeling": 5, "athlete_comment": " legs heavy "},
+            workout_reads=[before, after],
+        )
 
+        assert "verified" in text
         kwargs = update.call_args.kwargs
-        assert (kwargs["rpe"], kwargs["feeling"], kwargs["athlete_comment"]) == (6, 5, "legs heavy")
+        assert (kwargs["rpe"], kwargs["feeling"]) == (6, 5)
+        assert "athlete_comment" not in kwargs
+        add.assert_awaited_once_with("42", "legs heavy")
+
+    async def test_same_comment_is_not_posted_twice(self):
+        thread = [{"id": 1, "comment": "legs heavy"}]
+        text, _, _, add = await self._call(
+            {"workout_id": "42", "athlete_comment": "legs heavy"},
+            workout_reads=[{"workout_comments": thread}, {"workout_comments": thread}],
+        )
+
+        assert "verified" in text
+        assert "not posted again" in text
+        add.assert_not_called()
+
+    async def test_rewrapped_comment_still_counts_as_the_same(self):
+        thread = [{"id": 1, "comment": "legs heavy\r  after km 6"}]
+        text, _, _, add = await self._call(
+            {"workout_id": "42", "athlete_comment": "legs heavy after km 6"},
+            workout_reads=[{"workout_comments": thread}, {"workout_comments": thread}],
+        )
+
+        assert "verified" in text
+        add.assert_not_called()
+
+    async def test_reports_when_a_value_is_not_stored(self):
+        text, _, _, _ = await self._call(
+            {"workout_id": "42", "rpe": 6}, workout_reads=[{"rpe": None, "workout_comments": []}],
+        )
+
+        assert "NOT_VERIFIED" in text
+        assert "verified." not in text
+
+    async def test_reports_when_the_comment_did_not_land(self):
+        text, _, _, _ = await self._call(
+            {"workout_id": "42", "athlete_comment": "legs heavy"},
+            workout_reads=[{"workout_comments": []}, {"workout_comments": []}],
+        )
+
+        assert "NOT_VERIFIED" in text
+        assert "comment" in text
 
 
 class TestEquipmentFields:

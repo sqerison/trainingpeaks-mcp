@@ -747,6 +747,102 @@ async def tp_update_workout(
         }
 
 
+async def tp_log_workout_feedback(
+    workout_id: str,
+    rpe: int | None = None,
+    feeling: int | None = None,
+    athlete_comment: str | None = None,
+    equipment_shoe_id: int | None = None,
+    equipment_bike_id: int | None = None,
+) -> dict[str, Any]:
+    """Record RPE, feeling, gear and a comment on a completed workout, then verify what is stored.
+
+    RPE, feeling and gear are written with the workout PUT. The comment goes to the workout's comment thread,
+    because the legacy ``athleteComments`` field is accepted by the API but not shown or kept. A comment with the
+    same text already in the thread is not posted twice. Every value is read back; a mismatch returns
+    ``NOT_VERIFIED`` instead of success.
+
+    Returns:
+        Dict with the stored values, or an error.
+    """
+    wants_fields = any(v is not None for v in (rpe, feeling, equipment_shoe_id, equipment_bike_id))
+    text = athlete_comment.strip() if isinstance(athlete_comment, str) else None
+    if not wants_fields and not text:
+        return {
+            "isError": True,
+            "error_code": "INVALID_ARGS",
+            "message": "Give at least one of: rpe, feeling, athlete_comment, equipment_shoe_id, equipment_bike_id.",
+        }
+
+    if wants_fields:
+        updated = await tp_update_workout(
+            workout_id=workout_id,
+            rpe=rpe,
+            feeling=feeling,
+            equipment_shoe_id=equipment_shoe_id,
+            equipment_bike_id=equipment_bike_id,
+        )
+        if updated.get("isError"):
+            return updated
+
+    comment_note: str | None = None
+    if text:
+        before = await tp_get_workout(workout_id)
+        if before.get("isError"):
+            return before
+        thread = before.get("workout_comments") or []
+        if any(_same_text(c.get("comment"), text) for c in thread):
+            comment_note = "Comment already in the thread; not posted again."
+        else:
+            posted = await tp_add_workout_comment(workout_id, text)
+            if posted.get("isError"):
+                return posted
+            comment_note = "Comment posted to the thread."
+
+    stored = await tp_get_workout(workout_id)
+    if stored.get("isError"):
+        return stored
+
+    mismatches: dict[str, Any] = {}
+    for name, wanted, key in (
+        ("rpe", rpe, "rpe"),
+        ("feeling", feeling, "feeling"),
+        ("equipment_shoe_id", equipment_shoe_id, "equipment_shoe_id"),
+        ("equipment_bike_id", equipment_bike_id, "equipment_bike_id"),
+    ):
+        if wanted is None:
+            continue
+        expected = wanted or None if name.startswith("equipment") else wanted
+        if stored.get(key) != expected:
+            mismatches[name] = {"wanted": wanted, "stored": stored.get(key)}
+    if text and not any(_same_text(c.get("comment"), text) for c in stored.get("workout_comments") or []):
+        mismatches["comment"] = {"wanted": text, "stored": None}
+
+    result: dict[str, Any] = {
+        "workout_id": str(workout_id),
+        "stored": {
+            "rpe": stored.get("rpe"),
+            "feeling": stored.get("feeling"),
+            "equipment_shoe_id": stored.get("equipment_shoe_id"),
+            "equipment_bike_id": stored.get("equipment_bike_id"),
+        },
+        "comments": stored.get("workout_comments") or [],
+    }
+    if comment_note:
+        result["comment"] = comment_note
+    if mismatches:
+        result.update(
+            isError=True,
+            error_code="NOT_VERIFIED",
+            message="TrainingPeaks accepted the request but these values are not stored: "
+            + ", ".join(sorted(mismatches)),
+            mismatches=mismatches,
+        )
+        return result
+    result.update(success=True, message="Feedback saved and verified.")
+    return result
+
+
 async def tp_delete_workout(workout_id: str) -> dict[str, Any]:
     """Delete a workout.
 
@@ -1040,6 +1136,11 @@ async def tp_get_workout_comments(workout_id: str) -> dict[str, Any]:
         }
 
 
+def _same_text(a: str | None, b: str | None) -> bool:
+    """Compare comment texts ignoring whitespace: TrainingPeaks may re-wrap a long comment with line breaks."""
+    return " ".join((a or "").split()) == " ".join((b or "").split())
+
+
 async def tp_update_workout_comment(workout_id: str, comment_id: str, comment: str) -> dict[str, Any]:
     """Edit the text of an existing comment on a workout, keeping its id and author.
 
@@ -1090,7 +1191,7 @@ async def tp_update_workout_comment(workout_id: str, comment_id: str, comment: s
         get_response = await client.get(get_endpoint)
         thread = (get_response.data or {}).get("workoutComments") if not get_response.is_error else None
         stored = next((c for c in thread or [] if str(c.get("id")) == comment_id), None)
-        if stored is None or stored.get("comment") != comment.strip():
+        if stored is None or not _same_text(stored.get("comment"), comment):
             return {
                 "isError": True,
                 "error_code": "NOT_VERIFIED",

@@ -14,7 +14,7 @@ Who manages the calendar: settle it once per conversation, before the first writ
 
 Feedback after a workout:
 - Use tp_log_workout_feedback for RPE, feeling and gear, then read the workout back with tp_get_workout.
-- Comments: tp_log_workout_feedback may accept an athlete_comment that does not show in TrainingPeaks. Check tp_get_workout_comments; if it is missing, post it with tp_add_workout_comment (it returns the stored thread). To correct a comment already posted, use tp_update_workout_comment with its id from tp_get_workout_comments instead of posting a second one.
+- Comments: tp_log_workout_feedback posts athlete_comment to the workout's comment thread, skips text already there, and reads every value back; NOT_VERIFIED means something did not stick, so say so. To correct a comment already posted, use tp_update_workout_comment with its id from tp_get_workout_comments instead of posting a second one.
 - Duration and the done state are not set by these tools: the watch sync or the athlete sets the actual time in TrainingPeaks.
 
 Other rules:
